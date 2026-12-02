@@ -1,0 +1,32 @@
+usecase-beta
+direction LR
+actor proad("Supervisore Programmazione")
+actor prod("Produzione")
+actor llm("Modello linguistico")
+systemBoundary "Assistente alla programmazione della produzione"
+    UC1("Programmare una richiesta di materiale")
+    UC2("Adeguare il programma a un problema della Produzione")
+    UC3("Riordinare il programma di produzione")
+    UC4("Verificare il riempimento del programma")
+    UC5("Decidere sulla proposta di programma")
+    UC6("Cambiare la data limite di un ordine")
+    UC7("Cambiare lo scenario produttivo")
+    UC8("Modificare il programma manualmente")
+    UC9("Consultare il programma")
+end
+proad --> UC1
+proad --> UC2
+proad --> UC3
+proad --> UC4
+proad --> UC6
+proad --> UC7
+proad --> UC8
+proad --> UC9
+prod --> UC9
+UC1 -- llm
+UC2 -- llm
+UC3 -- llm
+UC4 -- llm
+UC6 -- llm
+UC2 ..> : include UC5
+UC3 ..> : include UC5
