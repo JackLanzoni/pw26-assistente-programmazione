@@ -1,0 +1,199 @@
+erDiagram 
+direction BT
+Articolo {
+    CHAR codice_identificativo PK
+    VARCHAR nome_serie
+    VARCHAR nome_colore
+    CHAR scheda_pressa FK
+    CHAR scheda_smalteria FK
+}
+Formato {
+    CHAR codice_identificativo PK
+    INT lunghezza_mm "G4"
+    INT larghezza_mm "G4"
+    DECIMAL pezzi_min "G4"
+}
+Pressa_Scheda {
+    CHAR codice_identificativo PK
+    INT spessore "G4"
+    TEXT impostazioni_pressa
+    CHAR tampone FK
+    CHAR terra FK
+}
+Tampone {
+    CHAR codice_identificativo PK
+    VARCHAR nome
+    CHAR formato FK
+}
+Terra {
+    CHAR codice_identificativo PK
+    CHAR colore
+}
+Smalteria_Scheda {
+    CHAR codice_identificativo PK
+    TEXT impostazioni_engobbio
+    TEXT impostazioni_smalto
+    CHAR tipo_engobbio FK
+    CHAR tipo_smalto FK
+    CHAR applicazione_engobbio FK
+    CHAR applicazione_smalto FK
+    CHAR? scheda_digitale FK
+}
+Applicazione {
+    CHAR codice_identificativo PK
+    CHAR nome_applicazione
+}
+Smalto {
+    CHAR codice_identificativo PK
+    VARCHAR nome_smalto
+}
+Digitale {
+    CHAR codice_identificativo PK
+    CHAR nome_grafica
+    TEXT impostazioni_grafiche
+}
+
+
+Articolo }o..|| Pressa_Scheda : scheda_pressa
+Articolo }o..|| Smalteria_Scheda : scheda_smalteria
+Pressa_Scheda }o..|| Tampone : tampone
+Pressa_Scheda }o..|| Terra : terra
+Tampone }o..|| Formato : formato
+Smalteria_Scheda }o..|| Smalto : tipo_engobbio
+Smalteria_Scheda }o..|| Smalto : tipo_smalto
+Smalteria_Scheda }o..|| Applicazione : applicazione_engobbio
+Smalteria_Scheda }o..|| Applicazione : applicazione_smalto
+Smalteria_Scheda }o..o| Digitale : scheda_digitale
+
+Tempi_Standard {
+    CHAR tipo_reparto PK, FK 
+    CHAR attributo PK "T2"
+    CHAR tipo PK "T1, T3"
+    INT minuti "G4, T3"
+}
+Reparto {
+    CHAR codice_identificativo PK
+    CHAR descrizione
+}
+
+Tempi_Standard }o--|| Reparto : tipo_reparto
+
+Magazzino {
+    CHAR codice_articolo PK, FK
+    INT giacenza_mq "G4"
+    INT giacenza_minima_mq "G4"
+    INT richiesta_annua_mq "G4"
+}
+
+Magazzino |o--|| Articolo : codice_articolo
+
+Ordine {
+    CHAR codice_identificativo PK
+    INT mq_richiesti "G4, O6, O10"
+    DATE? data_limite "G3, O2"
+    CHAR? non_prima_di "G3"
+    CHAR? codice_articolo FK "O3, O8"
+    CHAR richiedente "O1, O2, O3, O8, O9, O10"
+    CHAR? inizio_fermo "G3, O9"
+    CHAR? fine_fermo "G3, O9"
+}
+
+Ordine }o..o| Articolo : codice_articolo
+
+Programma_Produzione {
+    CHAR codice_identificativo PK
+    INT mq_da_produrre "G4, O6, O10"
+    CHAR codice_ordine FK, UK "O4, O5"
+    INT posizione_programma "O7"
+}
+
+Programma_Produzione ||..|| Ordine : codice_ordine
+
+Log_Modifica_Database {
+    CHAR codice_identificativo PK
+    CHAR record "L7"
+    CHAR tabella "L6"
+    CHAR colonna "L6"
+    CHAR? valore_vecchio
+    CHAR? valore_nuovo
+    CHAR codice_id_log FK
+}
+
+Log_Sistema {
+    CHAR codice_identificativo PK
+    CHAR utente "L4, L5, L9"
+    CHAR causa "L5"
+    TEXT descrizione
+    BOOL? visualizzazione "G2, L1, L2, L3, L4, L8, L9"
+    BOOL? accettazione "G2, L1, L2, L3, L4, L8, L9"
+    CHAR data_modifica "G3"
+    CHAR? data_accettazione "G3, L4, L8"
+}
+
+Log_Modifica_Database }o..|| Log_Sistema : codice_id_log
+
+Scenario_produttivo {
+    CHAR codice_identificativo PK
+    INT produzione_lotto_minimo_minuti "G4"
+    INT orizzonte_congelato_minuti "G4, S8"
+    INT durata_turno_minuti "G4, S6"
+    INT soglia_riempimento_programma_minuti "G4, S8"
+    CHAR ora_inizio_primo_turno "G3"
+    CHAR data_creazione "G3, S1"
+    CHAR nome_condizione
+    BOOL attivata "G2, S1, S2"
+    INT giorni_copertura_obiettivo "G4"
+}
+
+Giorno_lavorativo {
+    CHAR codice_identificativo PK
+    CHAR giorno_settimana "S3, S5"
+    INT numero_turni "G4, S6"
+    CHAR codice_scenario_produttivo FK "S3, S7"
+}
+
+Giorno_festivo {
+    CHAR codice_identificativo PK 
+    DATE data_festivo "G3, S4"
+    CHAR codice_scenario_produttivo FK "S4"
+}
+
+Giorno_lavorativo }o..|| Scenario_produttivo : codice_scenario_produttivo
+Giorno_festivo }o..|| Scenario_produttivo : codice_scenario_produttivo
+
+Vincoli_di_integrita {
+    G1 database "Una chiave primaria CHAR non deve essere vuota (NOT NULL)"
+    G2 database "Un BOOL vale 0 o 1; NULL solo se il tipo ha ?"
+    G3 aperto "Date e ore in ISO 8601, con gli zeri davanti e sempre nello stesso fuso"
+    G4 database "Misure, quantità, minuti e pezzi al minuto non sono negativi"
+    T1 database "tipo: attiva, disattiva, cambio, accidentale"
+    T2 database "attributo: nome di una colonna di confronto"
+    T3 database "Una riga con tipo disattiva ha zero minuti"
+    O1 aperto "richiedente da un elenco chiuso"
+    O2 database "data_limite vuota se e solo se l'ordine è una ROTAZIONE o un FERMO"
+    O3 codice "Al massimo una ROTAZIONE a programma per articolo"
+    O4 database "Al massimo una riga di programma per ordine (UK su codice_ordine)"
+    O5 codice "Ogni ordine ha la sua riga di programma"
+    O6 codice_o_trigger "mq_da_produrre non minore di mq_richiesti dell'ordine"
+    O7 aperto "posizione_programma unica?"
+    O8 database "codice_articolo vuoto se e solo se l'ordine è un FERMO"
+    O9 database "inizio_fermo e fine_fermo valorizzati se e solo se l'ordine è un FERMO, con inizio_fermo < fine_fermo"
+    O10 codice_o_trigger "Un FERMO ha mq_richiesti e mq_da_produrre uguali a 0"
+    L1 database "Vietato visualizzazione = FALSE con accettazione = TRUE"
+    L2 database "I due BOOL sono tutti e due NULL o tutti e due valorizzati"
+    L3 codice "I due BOOL sono NULL se e solo se la riga non ha caselle"
+    L4 database_o_codice "Al massimo una proposta in attesa per utente"
+    L5 aperto "utente e causa da elenchi chiusi"
+    L6 database "tabella e colonna sono nomi dello schema"
+    L7 nessuno "record non garantito: per gli inserimenti in attesa la riga non esiste"
+    L8 database "data_accettazione solo se visualizzazione = TRUE; accettazione = TRUE solo con data_accettazione"
+    L9 database "Una riga del PROAD ha visualizzazione e accettazione TRUE"
+    S1 aperto "Un solo scenario TRUE, oppure vale il più recente tra i TRUE"
+    S2 database "Un nuovo scenario nasce con attivata = TRUE (DEFAULT)"
+    S3 database "Un solo giorno della settimana per scenario (UNIQUE su due colonne)"
+    S4 database "Una data festiva una sola volta per scenario (UNIQUE su due colonne)"
+    S5 database "giorno_settimana: uno dei sette giorni"
+    S6 codice_o_trigger "numero_turni × durata_turno_minuti ≤ 1440"
+    S7 codice "Un giorno mancante vale zero turni"
+    S8 aperto "soglia_riempimento_programma_minuti > orizzonte_congelato_minuti"
+}
