@@ -55,7 +55,7 @@ Con il volume del punto 3.1, il ciclo ideale richiede 40 × 3 × 20 = 2400 minut
 ### 3.3 Processo reale
 
 Poiché il ciclo ideale non è realizzabile in questo contesto, oggi le richieste vengono raccolte in blocchi di dimensione variabile e inserite in coda al programma in ordine di arrivo (FIFO). Successivamente, il Supervisore prova poi a ottimizzare la sequenza, ma il programma viene spesso controemendato perché le date richieste non sono più rispettate, anche nell'orizzonte congelato. Questi scostamenti dal modello ideale sono gli attriti del processo reale.
-Di seguito, si riporta una tabella con gli attriti stima di settore per l'impresa fittizia, che si basa su dati reali.
+Di seguito, si riporta una tabella con gli attriti stima di settore per l'impresa fittizia, che si basa su dati verosimili.
 
 | Attrito | Unità | Oggi | Con l'agente | Origine del valore con l'agente |
 | --- | --- | ---: | ---: | --- |
