@@ -1,0 +1,30 @@
+sequenceDiagram
+    actor comm as Commerciale
+    actor user as Supervisore
+    participant sys as Sistema
+    actor agent as Modello Linguistico
+
+    autonumber
+    comm ->> user: "Richiede una quantità di un articolo entro una data"
+    user ->> sys: "inserisciTesto(testo)"
+    loop(1, *) [Il Modello chiede l'utilizzo di un tool per gestire la richiesta e la proposta non è ancora registrata]
+        sys ->> agent: "Il sistema inoltra la richiesta"
+        agent -->> sys: "Il Modello Linguistico risponde con chiamate di tool o testo finale"
+    end
+    alt Proposta registrata
+        sys -->> user: "Il sistema risponde proponendo il nuovo ordine di produzione"
+        alt Supervisore accetta la proposta
+            user ->> sys: "accettaProposta(proposta)"
+            user -->> comm: "Il Supervisore risponde alla richiesta con una possibile data"
+        else Supervisore rifiuta la proposta
+            user ->> sys: "rifiutaProposta(proposta)"
+        end
+    else La richiesta è ambigua
+        sys -->> user: "La richiesta è ambigua e sono richiesti chiarimenti"
+        user ->> sys: "inserisciTesto(testo)"
+        Note over user, sys: Riprende dal loop
+    else La richiesta è fuori ambito
+        sys -->> user: "La richiesta è fuori ambito"
+        Note over user, sys: Finisce il caso d'uso
+    end
+
