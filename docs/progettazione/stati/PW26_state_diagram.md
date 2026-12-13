@@ -1,3 +1,4 @@
+# Diagramma di stato per l'harness
 ```mermaid
 stateDiagram-v2
     state "Attesa di richiesta" as start
@@ -44,3 +45,40 @@ stateDiagram-v2
 ```
 
 Il ramo [else] di question2 copre le risposte senza proposta e senza domanda: il fuori ambito (UC1 3b, UC2 3b, UC3 1b, UC4 1b; in UC6 è 2b) e le risposte che informano soltanto (UC4 3a e 4a).
+
+# Diagramma di stato per la proposta nel log
+```mermaid
+stateDiagram-v2
+    state "Inserimento di  un nuovo log" as log_add
+    state "Visualizzazione del log" as log_view
+    state "Proposta in valutazione" as accept
+    state "Database aggiornato" as db_update
+    state "Proposta non accettata" as db_not_update
+    state "Proposta valutata" as managed
+    state "/ accettazione = FALSE; visualizzazione = FALSE; data_accettazione = NULL; data_modifica = data1" as wait
+    state "/ accettazione = FALSE; visualizzazione = TRUE; data_accettazione = NULL; data_modifica = data1" as viewed
+    state "/ accettazione = TRUE; visualizzazione = TRUE; data_accettazione = data2; data_modifica = data1" as accepted
+    state "/ accettazione = FALSE; visualizzazione = TRUE; data_accettazione = data2; data_modifica = data1" as rejected
+    state log_add {
+        wait
+    }
+    [*] --> log_add: / data_modifica = timestamp()
+    log_add --> log_view: visualizzaProposta(proposta) / visualizzazione = TRUE
+    state log_view {
+        viewed
+    }
+    log_view --> accept
+    accept: exit / data_accettazione = timestamp()
+    state check <<choice>>
+    accept --> check
+    check --> db_update: accettaProposta(proposta) / accettazione = TRUE
+    state db_update {
+        accepted
+    }
+    check --> db_not_update: rifiutaProposta(proposta) / accettazione = FALSE
+    state db_not_update {
+        rejected
+    }
+    db_update --> managed
+    db_not_update --> managed
+```

@@ -25,9 +25,10 @@ Il Commerciale chiede al Supervisore una quantità di un articolo entro una data
 5. Il sistema rileva che la giacenza non copre la richiesta e prepara l'inserimento di un nuovo LOTTO.
 6. Il sistema calcola la data prevista di fine produzione del LOTTO e la confronta con la data limite.
 7. Il sistema presenta la proposta: le modifiche, il prospetto del nuovo programma e la data prevista.
-8. Il Supervisore accetta la proposta.
-9. Il sistema applica le modifiche e registra la decisione nel log.
-10. Il Supervisore risponde alla richiesta.
+8. Il Supervisore visualizza la proposta.
+9. Il Supervisore accetta la proposta.
+10. Il sistema applica le modifiche e registra la decisione nel log.
+11. Il Supervisore risponde alla richiesta.
 
 ### Estensioni
 - **3a**. La richiesta è ambigua, per esempio un nome che corrisponde a più articoli o più richieste di materiale nello stesso testo o una data relativa: il sistema chiede chiarimenti al Supervisore e riprende dal passo 2.
@@ -37,6 +38,6 @@ Il Commerciale chiede al Supervisore una quantità di un articolo entro una data
 - **5b**. La giacenza copre la richiesta, il residuo scende sotto la giacenza minima e a programma non c'è una ROTAZIONE che basti a ripristinarla: oltre alla riduzione della giacenza, il sistema prepara l'inserimento di una ROTAZIONE, oppure la correzione della quantità di quella esistente, e riprende dal passo 7.
 - **5c**. La giacenza non copre la richiesta, ma la ROTAZIONE a programma basta a coprirla: il sistema prepara la ripartizione di una parte della ROTAZIONE in un nuovo LOTTO e riprende dal passo 6.
 - **6a**. La data prevista supera la data limite: il sistema lo segnala nella proposta e riprende dal passo 7.
-- **8a**. Il Supervisore rifiuta la proposta: il sistema registra il rifiuto e gli chiede cosa cambiare.
-  - **8a1**. Il Supervisore dà indicazioni su cosa cambiare: il sistema prepara una nuova proposta tenendone conto e riprende dal passo 7.
-  - **8a2**. Il Supervisore annulla e procede manualmente: il programma resta invariato, la giacenza non viene cambiata.
+- **9a**. Il Supervisore rifiuta la proposta: il sistema registra il rifiuto e gli chiede cosa cambiare.
+  - **9a1**. Il Supervisore dà indicazioni su cosa cambiare: il sistema prepara una nuova proposta tenendone conto e riprende dal passo 7.
+  - **9a2**. Il Supervisore annulla e procede manualmente: il programma resta invariato, la giacenza non viene cambiata.

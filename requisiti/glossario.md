@@ -8,7 +8,7 @@ Il glossario definisce i termini usati negli artefatti dei requisiti e della pro
 - **Produzione**: con la maiuscola indica la funzione aziendale e il ruolo nel sistema; con la minuscola, l'attività di produrre (per esempio in "durata di produzione").
 - **Definizione**: che cosa significa il termine. Formato, unità e formula di tabelle, colonne e dati derivati stanno nel dizionario dei dati, a cui rimanda la colonna Riferimenti.
 - **Alias da non usare**: altre forme trovate negli artefatti per lo stesso concetto. Un alias si evita solo quando indica il concetto della riga: altrove resta una parola comune.
-- **Riferimenti**: dove il termine è definito o dove una regola dipende da lui, non ogni occorrenza. BC = business case (punto); SS = specifica supplementare (sezione o ID del requisito); UC = caso d'uso (passo o estensione tra parentesi); DD = dizionario dei dati (tabella, colonna o dati derivati); DS = diagramma di stato dell'harness (stato).
+- **Riferimenti**: dove il termine è definito o dove una regola dipende da lui, non ogni occorrenza. BC = business case (punto); SS = specifica supplementare (sezione o ID del requisito); UC = caso d'uso (passo o estensione tra parentesi); DD = dizionario dei dati (tabella, colonna o dati derivati); DS1 = diagramma di stato dell'aharness (stato); DS2 = diagramma di stato per la proposta nel log.
 - I simboli delle formule (*p*, *t*, N, H e gli altri) restano nel business case, punto 4.
 - Ordine alfabetico dentro ogni sezione.
 
@@ -79,7 +79,7 @@ Il glossario definisce i termini usati negli artefatti dei requisiti e della pro
 
 | Termine | Definizione | Alias da non usare | Riferimenti |
 | --- | --- | --- | --- |
-| Accettazione | Decisione con cui il Supervisore approva una proposta per intero: tutte le sue modifiche passano ai dati di produzione in un'unica transazione (aggiornamento differito). È la conferma umana delle scritture richiesta dalla traccia | "conferma" (salvo nelle citazioni della traccia) | UC1 (8); SS 2.3 (F-15), R-09, RD-03; DD Log_Sistema |
+| Accettazione | Decisione con cui il Supervisore approva solo su una proposta visualizzata: tutte le sue modifiche passano ai dati di produzione in un'unica transazione (aggiornamento differito). È la conferma umana delle scritture richiesta dalla traccia | "conferma" (salvo nelle citazioni della traccia) | UC1 (9); SS 2.3 (F-15), R-09, RD-03; DD Log_Sistema |
 | Agente | Sistema in cui il modello linguistico, invece di limitarsi a generare testo, svolge una richiesta invocando i tool. Qui: modello linguistico, harness e server MCP | | SS 1; BC 1 |
 | Aggiornamento differito | Modo di scrittura del sistema: le modifiche si registrano prima nel log di sistema e passano ai dati di produzione solo con l'accettazione | | SS 4.2; DD Log |
 | Back-end del modello | Servizio che esegue il modello linguistico: Ollama, llama.cpp o un servizio cloud. Si sceglie nella configurazione, senza modificare il codice | | SS S-01, S-05, IF-03–IF-05 |
@@ -101,15 +101,16 @@ Il glossario definisce i termini usati negli artefatti dei requisiti e della pro
 | Revisione con indicazioni | Richiesta del Supervisore di rifare una proposta secondo sue indicazioni dopo un rifiuto; la nuova proposta è una nuova revisione nel senso del business case | | UC5 (2a1); SS RD-03; BC 3 |
 | Richiesta al modello | Chiamata dell'harness al back-end del modello, una per iterazione | | SS F-01–F-03, 4.1 |
 | Richiesta dell'utente | Messaggio in linguaggio naturale con cui il Supervisore affida un compito al sistema nella vista di dialogo; avvia un ciclo agentico; messaggio con cui dà chiarimenti al sistema se necessari perché richiesti; messaggio con le modifiche richieste al sistema | | UC1 (2); SS U-02, F-07, 4.1 |
-| Rifiuto | Decisione con cui il Supervisore respinge una proposta: i dati di produzione restano invariati e la decisione resta nel log di sistema. È lo scenario "conferma negata" della traccia | | UC1 (8a), UC5 (2a); SS F-16 |
+| Rifiuto | Decisione con cui il Supervisore respinge solo una proposta visualizzata: i dati di produzione restano invariati e la decisione resta nel log di sistema. È lo scenario "conferma negata" della traccia | | UC1 (9a), UC5 (2a); SS F-16 |
 | Ruolo | Profilo associato alle credenziali di accesso, Supervisore Programmazione o Produzione: stabilisce le funzioni disponibili | | SS F-18–F-20 |
 | Segnalazione | Riga del log di sistema senza caselle: registra un evento che non modifica dati | | DD Log_Sistema |
 | Server MCP | Processo che espone come tool le funzioni del sistema, con il protocollo MCP; l'harness lo avvia come sottoprocesso e comunica con lui su stdio | | SS IF-01, IF-02 |
-| Sessione | Scambio tra il Supervisore e il modello linguistico su una stessa richiesta dell'utente, con la cronologia dei messaggi: comprende i chiarimenti e le indicazioni dopo un rifiuto. Si chiude con l'accettazione, l'annullamento, una risposta senza proposta e senza domanda, oppure un arresto del ciclo agentico; la richiesta successiva apre una sessione nuova | | DS (Chiusura della sessione); UC1 (8a) |
+| Sessione | Scambio tra il Supervisore e il modello linguistico su una stessa richiesta dell'utente, con la cronologia dei messaggi: comprende i chiarimenti e le indicazioni dopo un rifiuto. Si chiude con l'accettazione, l'annullamento, una risposta senza proposta e senza domanda, oppure un arresto del ciclo agentico; la richiesta successiva apre una sessione nuova | | DS1 (Chiusura della sessione); UC1 (9a) |
 | Timeout | Tempo massimo di risposta del modello o di un tool; superato, il ciclo agentico si arresta. Parametro di configurazione | | SS R-06, S-04 |
 | Tool | Funzione esposta dal server MCP, con nome, descrizione e schema JSON dei parametri, che il modello può invocare. Un tool di lettura non modifica dati; un tool di scrittura registra una proposta | "strumento" | SS IF-02, F-11, F-12, F-21 |
 | Utente | Nei documenti, il Supervisore Programmazione, salvo dove è indicato un altro ruolo. In Log_Sistema, chi ha prodotto la riga: un ruolo oppure il modello | | SS 2.4, F-22; DD Log_Sistema |
 | Vista | Pagina dell'interfaccia web: accesso, dialogo, programma, proposte, anagrafica, impostazioni | | SS 3 |
+| Visualizzazione | Esame di una proposta da parte del Supervisore: motivazione e modifiche, con il valore vecchio e quello nuovo di ogni casella. Può avvenire dalla vista delle proposte, dalla vista di dialogo o dalla tabella del log, e segna la proposta come visualizzata. Accettazione e rifiuto sono possibili solo dopo | | UC1 (8); SS F-14, F-15, F-16, U-06; DD Log_Sistema; DS2 |
 
 ## 3. Business case
 
