@@ -33,11 +33,16 @@ stateDiagram-v2
     errore --> close: / mostra il motivo dell'arresto
     formulazione --> question1
     question1 --> question2: [solo testo]
-    question1 --> risposta: [else]
+    question1 --> view: [else] 
     question2 --> inserisci: [chiarimento]
     question2 --> close: [else]
+    state "Visualizza la proposta": view
+    view --> risposta: visualizzaProposta(proposta)
     risposta --> modifica: accettaProposta(proposta)
-    modifica --> close
+    state esito <<choice>>
+    modifica --> esito
+    esito --> close: [modifiche applicate]
+    esito --> risposta: [else] / mostra il motivo del fallimento
     risposta --> emenda: rifiutaProposta(proposta)
     emenda --> close: annullaSessione() 
     emenda --> ciclo: inserisciTesto(testo)
@@ -69,13 +74,11 @@ stateDiagram-v2
     }
     log_view --> accept
     accept: exit / data_accettazione = timestamp()
-    state check <<choice>>
-    accept --> check
-    check --> db_update: accettaProposta(proposta) / accettazione = TRUE
+    accept --> db_update: accettaProposta(proposta) / accettazione = TRUE
     state db_update {
         accepted
     }
-    check --> db_not_update: rifiutaProposta(proposta) / accettazione = FALSE
+    accept --> db_not_update: rifiutaProposta(proposta) / accettazione = FALSE
     state db_not_update {
         rejected
     }

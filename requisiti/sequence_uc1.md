@@ -17,7 +17,12 @@ sequenceDiagram
         user ->> sys: "visualizzaProposta(proposta)"
         alt Supervisore accetta la proposta
             user ->> sys: "accettaProposta(proposta)"
-            user -->> comm: "Il Supervisore risponde alla richiesta con una possibile data"
+            alt Modifiche applicate
+                user -->> comm: "Il Supervisore risponde alla richiesta con una possibile data"
+            else Applicazione non riuscita
+                sys -->> user: "Il sistema segnala il motivo: la proposta resta in attesa"
+                Note over user, sys: Riprende dalla decisione sulla proposta
+            end
         else Supervisore rifiuta la proposta
             user ->> sys: "rifiutaProposta(proposta)"
             sys -->> user: "Il sistema chiede cosa cambiare nella proposta"
@@ -42,7 +47,7 @@ sequenceDiagram
 |Operazione|Parametri|Risposta|Passi di UC1|Passa dal modello|
 |---|---|---|---|---|
 |`inserisciTesto(testo)`|`testo`: il testo che il Supervisore passa al sistema: la richiesta, la risposta a un chiarimento o le indicazioni dopo un rifiuto | la proposta, con le modifiche, il prospetto del nuovo programma e la data prevista; in 6a segnala che la data limite non è rispettata; la domanda di chiarimento (3a); l'avviso di fuori ambito (3b); l'errore (4a).| 2-7, estensioni 3a, 3b, 4a, 5a–5c, 6a e 9a1 | Sì, avvia ciclo agentico |
-| `accettaProposta(proposta)` | `proposta`: l'identificativo della proposta in attesa. | Programma aggiornato | 9–10 | No |
+| `accettaProposta(proposta)` | `proposta`: l'identificativo della proposta in attesa. | Programma aggiornato; se l'applicazione non riesce (10a), il motivo, con programma e giacenza invariati e la proposta ancora in attesa | 9–10, 10a | No |
 | `rifiutaProposta(proposta)` | `proposta`: l'identificativo della proposta in attesa. | Rifiuto registrato, programma invariato; il sistema chiede cosa cambiare nella proposta | 9a | No |
 | `annullaSessione()` | nessuno | Sessione chiusa, programma e giacenza invariati | 9a2 | No |
 | `visualizzaProposta(proposta)`| `proposta`: l'identificativo della proposta in attesa. | la proposta con la motivazione e le modifiche, con il valore vecchio e quello nuovo di ogni casella | 8 | No |

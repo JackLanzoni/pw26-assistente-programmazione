@@ -41,3 +41,4 @@ Il Commerciale chiede al Supervisore una quantità di un articolo entro una data
 - **9a**. Il Supervisore rifiuta la proposta: il sistema registra il rifiuto e gli chiede cosa cambiare.
   - **9a1**. Il Supervisore dà indicazioni su cosa cambiare: il sistema prepara una nuova proposta tenendone conto e riprende dal passo 7.
   - **9a2**. Il Supervisore annulla e procede manualmente: il programma resta invariato, la giacenza non viene cambiata.
+- **10a**. L'applicazione delle modifiche non riesce: il sistema lo segnala, la proposta resta in attesa e si riprende dal passo 9
