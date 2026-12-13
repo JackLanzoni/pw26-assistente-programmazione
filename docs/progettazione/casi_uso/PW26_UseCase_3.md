@@ -27,9 +27,8 @@ Il Supervisore decide di riordinare il programma, di sua iniziativa oppure dopo 
 8. Il Supervisore decide sulla proposta: Decidere sulla proposta di programma.
 
 ### Estensioni
-- **1a**. C'è già una proposta in attesa di decisione: il sistema mette la richiesta in coda e la elabora dopo la decisione.
-- **1b**. La richiesta è ambigua: il sistema chiede chiarimenti al Supervisore e riprende dal passo 1.
-- **1c**. La richiesta è fuori ambito: il sistema lo dice e il caso d'uso termina senza modifiche.
+- **1a**. La richiesta è ambigua: il sistema chiede chiarimenti al Supervisore e riprende dal passo 1.
+- **1b**. La richiesta è fuori ambito: il sistema lo dice e il caso d'uso termina senza modifiche.
 - **2a**. La lettura dei dati non riesce: il sistema segnala l'errore e il caso d'uso termina senza modifiche.
 - **3a**. La sequenza per data non rispetta tutte le date: il sistema lo segnala e riprende dal passo 6, perché riducendo i cambi una sequenza valida può ancora esistere.
 - **5a**. Il Supervisore sceglie il programma ordinato per data: il sistema riprende dal passo 8.

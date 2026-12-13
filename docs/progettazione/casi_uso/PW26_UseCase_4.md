@@ -1,4 +1,4 @@
-## Caso d'uso: Verificare il riempimento del programma
+## Caso d'uso 4: Verificare il riempimento del programma
 
 **Sistema**: Assistente alla programmazione della produzione
 **Livello**: obiettivo dell'utente
@@ -27,12 +27,12 @@ Il Supervisore vuole sapere se il programma è abbastanza pieno, di sua iniziati
 7. Il sistema applica le modifiche e registra la decisione nel log.
 
 ### Estensioni
-- **1a**. C'è già una proposta in attesa di decisione: il sistema mette la richiesta in coda e la elabora dopo la decisione.
-- **1b**. La richiesta è ambigua: il sistema chiede chiarimenti al Supervisore e riprende dal passo 1.
-- **1c**. La richiesta è fuori ambito: il sistema lo dice e il caso d'uso termina senza modifiche.
+- **1a**. La richiesta è ambigua: il sistema chiede chiarimenti al Supervisore e riprende dal passo 1.
+- **1b**. La richiesta è fuori ambito: il sistema lo dice e il caso d'uso termina senza modifiche.
 - **2a**. La lettura dei dati non riesce: il sistema segnala l'errore e il caso d'uso termina senza modifiche.
 - **3a**. Il riempimento raggiunge la soglia: il sistema comunica al Supervisore quanti giorni copre il programma rispetto alla soglia, e il caso d'uso termina senza modifiche.
 - **4a**. Nessun articolo è da riassortire: il sistema comunica il riempimento e l'assenza di articoli candidati, e il caso d'uso termina senza modifiche.
 - **4b**. Gli articoli candidati finiscono prima di raggiungere la soglia: il sistema prepara le ROTAZIONI possibili, segnala quanto manca alla soglia e riprende dal passo 5.
-- **6a**. Il Supervisore chiede una revisione con indicazioni, per esempio di escludere un articolo: il sistema rifà la proposta tenendone conto e riprende dal passo 5.
-- **6b**. Il Supervisore rifiuta la proposta: il sistema registra il rifiuto e il programma resta invariato.
+- **6a**. Il Supervisore rifiuta la proposta: il sistema registra il rifiuto e gli chiede cosa cambiare.
+  - **6a1**. Il Supervisore dà indicazioni sulle ROTAZIONI: il sistema prepara una nuova proposta tenendone conto e riprende dal passo 5.
+  - **6a2**. Il Supervisore annulla e procede manualmente: il programma resta invariato.

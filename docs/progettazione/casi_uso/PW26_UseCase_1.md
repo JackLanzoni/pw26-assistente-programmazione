@@ -30,13 +30,13 @@ Il Commerciale chiede al Supervisore una quantità di un articolo entro una data
 10. Il Supervisore risponde alla richiesta.
 
 ### Estensioni
-- **3a**. C'è già una proposta in attesa di decisione: il sistema mette la richiesta in coda e la elabora dopo la decisione.
-- **3b**. La richiesta è ambigua, per esempio un nome che corrisponde a più articoli o una data relativa: il sistema chiede chiarimenti al Supervisore e riprende dal passo 2.
-- **3c**. La richiesta è fuori ambito: il sistema lo dice e il caso d'uso termina senza modifiche.
+- **3a**. La richiesta è ambigua, per esempio un nome che corrisponde a più articoli o più richieste di materiale nello stesso testo o una data relativa: il sistema chiede chiarimenti al Supervisore e riprende dal passo 2.
+- **3b**. La richiesta è fuori ambito: il sistema lo dice e il caso d'uso termina senza modifiche.
 - **4a**. La lettura dei dati non riesce: il sistema segnala l'errore e il caso d'uso termina senza modifiche.
 - **5a**. La giacenza copre la richiesta e il residuo resta sopra la giacenza minima: il sistema prepara la riduzione della giacenza e riprende dal passo 7.
 - **5b**. La giacenza copre la richiesta, il residuo scende sotto la giacenza minima e a programma non c'è una ROTAZIONE che basti a ripristinarla: oltre alla riduzione della giacenza, il sistema prepara l'inserimento di una ROTAZIONE, oppure la correzione della quantità di quella esistente, e riprende dal passo 7.
 - **5c**. La giacenza non copre la richiesta, ma la ROTAZIONE a programma basta a coprirla: il sistema prepara la ripartizione di una parte della ROTAZIONE in un nuovo LOTTO e riprende dal passo 6.
 - **6a**. La data prevista supera la data limite: il sistema lo segnala nella proposta e riprende dal passo 7.
-- **8a**. Il Supervisore chiede una revisione con indicazioni: il sistema rifà la proposta tenendone conto e riprende dal passo 7.
-- **8b**. Il Supervisore rifiuta la proposta: il sistema registra il rifiuto, e programma e giacenza restano invariati. Il Supervisore gestisce la richiesta con il flusso tradizionale.
+- **8a**. Il Supervisore rifiuta la proposta: il sistema registra il rifiuto e gli chiede cosa cambiare.
+  - **8a1**. Il Supervisore dà indicazioni su cosa cambiare: il sistema prepara una nuova proposta tenendone conto e riprende dal passo 7.
+  - **8a2**. Il Supervisore annulla e procede manualmente: il programma resta invariato, la giacenza non viene cambiata.

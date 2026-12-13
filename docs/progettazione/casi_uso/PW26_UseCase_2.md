@@ -27,15 +27,14 @@ La Produzione comunica al Supervisore un'esigenza di modifica dovuta alla situaz
 7. Il Supervisore decide sulla proposta: Decidere sulla proposta di programma.
 
 ### Estensioni
-- **3a**. C'è già una proposta in attesa di decisione: il sistema mette la richiesta in coda e la elabora dopo la decisione.
-- **3b**. La richiesta è ambigua, per esempio la risorsa non è identificabile o manca la data di ripartenza: il sistema chiede chiarimenti al Supervisore e riprende dal passo 2.
-- **3c**. La richiesta è fuori ambito: il sistema lo dice e il caso d'uso termina senza modifiche.
+- **3a**. La richiesta è ambigua, per esempio la risorsa non è identificabile o manca la data di ripartenza: il sistema chiede chiarimenti al Supervisore e riprende dal passo 2.
+- **3b**. La richiesta è fuori ambito: il sistema lo dice e il caso d'uso termina senza modifiche.
 - **4a**. La lettura dei dati non riesce: il sistema segnala l'errore e il caso d'uso termina senza modifiche.
 - **5a**. Il problema riguarda l'orizzonte congelato:
   - **5a1**. Il sistema segnala al Supervisore che bisogna intervenire sull'orizzonte congelato.
   - **5a2**. Il Supervisore autorizza i cambiamenti: il sistema riprende dal passo 6 e può modificare anche l'orizzonte congelato.
   - **5a2a**. Il Supervisore blocca il processo:
     - **5a2a1**. Il sistema gli chiede indicazioni su come ordinare.
-    - **5a2a2**. Il Supervisore dà indicazioni: il sistema rifà la proposta tenendone conto e riprende dal passo 7.
+    - **5a2a2**. Il Supervisore dà indicazioni: il sistema prepara la proposta tenendone conto e riprende dal passo 7.
     - **5a2a2a**. Il Supervisore procede manualmente: il sistema registra la decisione e il programma resta invariato.
 - **6a**. Spostando solo gli ordini colpiti, nessun ordine va in ritardo: il sistema sposta solo quelli, senza riordinare il resto del programma, e riprende dal passo 7. Con un guasto bloccante tutto il programma slitta nel tempo e l'ordine resta lo stesso; con un guasto parziale o un semilavorato mancante, gli ordini colpiti passano dopo la data in cui la risorsa torna disponibile.

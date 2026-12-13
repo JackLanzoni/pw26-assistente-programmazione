@@ -8,7 +8,7 @@ Il glossario definisce i termini usati negli artefatti dei requisiti e della pro
 - **Produzione**: con la maiuscola indica la funzione aziendale e il ruolo nel sistema; con la minuscola, l'attività di produrre (per esempio in "durata di produzione").
 - **Definizione**: che cosa significa il termine. Formato, unità e formula di tabelle, colonne e dati derivati stanno nel dizionario dei dati, a cui rimanda la colonna Riferimenti.
 - **Alias da non usare**: altre forme trovate negli artefatti per lo stesso concetto. Un alias si evita solo quando indica il concetto della riga: altrove resta una parola comune.
-- **Riferimenti**: dove il termine è definito o dove una regola dipende da lui, non ogni occorrenza. BC = business case (punto); SS = specifica supplementare (sezione o ID del requisito); UC = caso d'uso (passo o estensione tra parentesi); DD = dizionario dei dati (tabella, colonna o dati derivati).
+- **Riferimenti**: dove il termine è definito o dove una regola dipende da lui, non ogni occorrenza. BC = business case (punto); SS = specifica supplementare (sezione o ID del requisito); UC = caso d'uso (passo o estensione tra parentesi); DD = dizionario dei dati (tabella, colonna o dati derivati); DS = diagramma di stato dell'harness (stato).
 - I simboli delle formule (*p*, *t*, N, H e gli altri) restano nel business case, punto 4.
 - Ordine alfabetico dentro ogni sezione.
 
@@ -44,7 +44,7 @@ Il glossario definisce i termini usati negli artefatti dei requisiti e della pro
 | Minuti di cambio | Somma dei tempi di cambio lungo il programma: è la grandezza che UC3 riduce e che UC5 mostra | | UC3 (4, 6), UC5 (1) |
 | Minuti di lavoro | Minuti in cui la linea lavora secondo lo scenario produttivo; non contano i turni non lavorati, i giorni festivi e i FERMI | | DD Convenzioni |
 | Ordine | Voce del programma di produzione che occupa la linea: LOTTO, ROTAZIONE o FERMO | | UC6; DD Ordine |
-| Ordine in ritardo | Ordine la cui fine prevista supera la data limite | | UC2 (6), UC3 (7a), UC5 (2a) |
+| Ordine in ritardo | Ordine la cui fine prevista supera la data limite | | UC2 (6), UC3 (7a), UC5 (2a1) |
 | Orizzonte congelato | Intervallo di tempo entro cui non viene modificato o cambiato il programma di produzione senza autorizzazione del Supervisore | | UC2 (5, 5a), UC3; SS RD-04; BC 3.3; DD Scenario_produttivo |
 | Pressa | Macchina formatrice del supporto da decorare | | SS 14; DD Pressa_Scheda, Reparto |
 | Produzione | Funzione aziendale che esegue il programma sulla linea. Nel sistema è un ruolo: consulta il programma in sola lettura e comunica al Supervisore, fuori dal sistema, i problemi della linea | | UC2, UC9; SS 2.4 (F-20); BC 1 |
@@ -57,7 +57,7 @@ Il glossario definisce i termini usati negli artefatti dei requisiti e della pro
 | Riordino | Cambio della sequenza degli ordini oltre l'orizzonte congelato, per rispettare le date limite con meno minuti di cambio | | UC3 |
 | Risorsa | Elemento della linea o della scheda tecnica che serve alla produzione: una macchina, un tampone, un semilavorato. Un guasto o una mancanza lo rendono non disponibile | | UC2 (3, 4) |
 | Ritardo | Tempo di cui la fine prevista di un ordine supera la data limite | | UC6 (4a); DD dati derivati |
-| Ritardo totale | Somma dei ritardi degli ordini in ritardo: è il criterio che si usa dopo il numero di ordini in ritardo | | UC2, UC5 (2a) |
+| Ritardo totale | Somma dei ritardi degli ordini in ritardo: è il criterio che il Supervisore può chiedere dopo il rifiuto di una proposta, al posto del numero di ordini in ritardo | | UC2, UC5 (2a1) |
 | ROTAZIONE | Ordine per il magazzino, non legato a una richiesta di materiale e senza data limite; al massimo una a programma per articolo | | UC1 (5b, 5c), UC4 (4), UC6 (2d); DD Ordine |
 | ROTAZIONE di riassortimento | ROTAZIONE che il sistema propone quando il riempimento del programma è insufficiente, per un articolo che non ne ha una a programma; porta la giacenza ai giorni di copertura obiettivo | | UC4 (4); DD dati derivati |
 | ROTAZIONE di ripristino | ROTAZIONE creata o corretta quando una richiesta di materiale fa scendere la giacenza sotto la giacenza minima; riporta la giacenza almeno alla minima | | UC1 (5b); DD dati derivati |
@@ -84,7 +84,6 @@ Il glossario definisce i termini usati negli artefatti dei requisiti e della pro
 | Aggiornamento differito | Modo di scrittura del sistema: le modifiche si registrano prima nel log di sistema e passano ai dati di produzione solo con l'accettazione | | SS 4.2; DD Log |
 | Back-end del modello | Servizio che esegue il modello linguistico: Ollama, llama.cpp o un servizio cloud. Si sceglie nella configurazione, senza modificare il codice | | SS S-01, S-05, IF-03–IF-05 |
 | Ciclo agentico | Sequenza di iterazioni con cui l'harness svolge una richiesta dell'utente, fino a una condizione di arresto. Lo implementa l'autore, senza framework agentici | | SS 4.1, I-02 |
-| Coda delle richieste | Richieste dell'utente in attesa, in ordine di arrivo: si elaborano una alla volta, dopo la decisione sulla proposta in attesa | | UC1 (3a); SS RD-02 |
 | Condizione di arresto | Evento che termina il ciclo agentico: risposta finale, limite di iterazioni, errore, proposta registrata, timeout. Il log di tracciamento ne registra il motivo | | SS R-02–R-07 |
 | Controllo del programma | Verifica che il sistema esegue a ogni nuova riga del log di sistema; può generare una notifica | | UC3 (innesco), UC7, UC8 |
 | Dati di produzione | Le tabelle della base dati esclusi i log: anagrafica, magazzino, ordini, programma, scenario. Cambiano solo con un'accettazione o con una modifica manuale del Supervisore | | SS RD-01, R-11 |
@@ -99,13 +98,14 @@ Il glossario definisce i termini usati negli artefatti dei requisiti e della pro
 | Modifica manuale | Modifica dei dati di produzione fatta dal Supervisore senza il modello: programma (UC8) o scenario produttivo (UC7); nel log di sistema nasce già accettata | "modifica diretta" | UC7, UC8; SS U-10, R-10 |
 | Notifica | Avviso del sistema al Supervisore dopo il controllo del programma: riempimento insufficiente, scenario cambiato, date non più rispettate. Non avvia nessuna elaborazione | | UC3 (innesco), UC4, UC6 (7a), UC7 |
 | Proposta | Insieme di modifiche ai dati di produzione, con la motivazione, che il modello scrive nel log di sistema in attesa della decisione del Supervisore. Stati: in attesa, visualizzata, accettata, rifiutata | | UC1 (7), UC5; SS F-13–F-16, RD-02, RD-03; DD Log_Sistema |
-| Revisione con indicazioni | Richiesta del Supervisore di rifare una proposta secondo sue indicazioni; la nuova proposta è una nuova revisione nel senso del business case | | UC1 (8a), UC5 (2b2); SS RD-03; BC 3 |
+| Revisione con indicazioni | Richiesta del Supervisore di rifare una proposta secondo sue indicazioni dopo un rifiuto; la nuova proposta è una nuova revisione nel senso del business case | | UC5 (2a1); SS RD-03; BC 3 |
 | Richiesta al modello | Chiamata dell'harness al back-end del modello, una per iterazione | | SS F-01–F-03, 4.1 |
-| Richiesta dell'utente | Messaggio in linguaggio naturale con cui il Supervisore affida un compito al sistema nella vista di dialogo; avvia un ciclo agentico | | UC1 (2); SS U-02, F-07, 4.1 |
-| Rifiuto | Decisione con cui il Supervisore respinge una proposta: i dati di produzione restano invariati e la decisione resta nel log di sistema. È lo scenario "conferma negata" della traccia | | UC1 (8b), UC5 (2b2a); SS F-16 |
+| Richiesta dell'utente | Messaggio in linguaggio naturale con cui il Supervisore affida un compito al sistema nella vista di dialogo; avvia un ciclo agentico; messaggio con cui dà chiarimenti al sistema se necessari perché richiesti; messaggio con le modifiche richieste al sistema | | UC1 (2); SS U-02, F-07, 4.1 |
+| Rifiuto | Decisione con cui il Supervisore respinge una proposta: i dati di produzione restano invariati e la decisione resta nel log di sistema. È lo scenario "conferma negata" della traccia | | UC1 (8a), UC5 (2a); SS F-16 |
 | Ruolo | Profilo associato alle credenziali di accesso, Supervisore Programmazione o Produzione: stabilisce le funzioni disponibili | | SS F-18–F-20 |
 | Segnalazione | Riga del log di sistema senza caselle: registra un evento che non modifica dati | | DD Log_Sistema |
 | Server MCP | Processo che espone come tool le funzioni del sistema, con il protocollo MCP; l'harness lo avvia come sottoprocesso e comunica con lui su stdio | | SS IF-01, IF-02 |
+| Sessione | Scambio tra il Supervisore e il modello linguistico su una stessa richiesta dell'utente, con la cronologia dei messaggi: comprende i chiarimenti e le indicazioni dopo un rifiuto. Si chiude con l'accettazione, l'annullamento, una risposta senza proposta e senza domanda, oppure un arresto del ciclo agentico; la richiesta successiva apre una sessione nuova | | DS (Chiusura della sessione); UC1 (8a) |
 | Timeout | Tempo massimo di risposta del modello o di un tool; superato, il ciclo agentico si arresta. Parametro di configurazione | | SS R-06, S-04 |
 | Tool | Funzione esposta dal server MCP, con nome, descrizione e schema JSON dei parametri, che il modello può invocare. Un tool di lettura non modifica dati; un tool di scrittura registra una proposta | "strumento" | SS IF-02, F-11, F-12, F-21 |
 | Utente | Nei documenti, il Supervisore Programmazione, salvo dove è indicato un altro ruolo. In Log_Sistema, chi ha prodotto la riga: un ruolo oppure il modello | | SS 2.4, F-22; DD Log_Sistema |

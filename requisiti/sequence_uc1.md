@@ -19,6 +19,14 @@ sequenceDiagram
             user -->> comm: "Il Supervisore risponde alla richiesta con una possibile data"
         else Supervisore rifiuta la proposta
             user ->> sys: "rifiutaProposta(proposta)"
+            sys -->> user: "Il sistema chiede cosa cambiare nella proposta"
+            alt Supervisore dà indicazioni
+                user ->> sys: "inserisciTesto(testo)"
+                Note over user, sys: Riprende dal loop
+            else Supervisore annulla
+                user ->> sys: "annullaSessione()"
+                Note over user, sys: Finisce il caso d'uso, il Supervisore procede manualmente
+            end
         end
     else La richiesta è ambigua
         sys -->> user: "La richiesta è ambigua e sono richiesti chiarimenti"
@@ -32,6 +40,7 @@ sequenceDiagram
 
 |Operazione|Parametri|Risposta|Passi di UC1|Passa dal modello|
 |---|---|---|---|---|
-|`inserisciTesto(testo)`|`testo`: il testo che il Supervisore passa al sistema | la proposta, con le modifiche, il prospetto del nuovo programma e la data prevista; in 6a segnala che la data limite non è rispettata; la domanda di chiarimento (3b); l'avviso che la richiesta è in coda (3a); l'avviso di fuori ambito (3c); l'errore (4a).| 2-7, estensioni 3a, 3b, 3c, 4a, 5a–5c, 6a e 8a | Sì, avvia ciclo agentico |
+|`inserisciTesto(testo)`|`testo`: il testo che il Supervisore passa al sistema: la richiesta, la risposta a un chiarimento o le indicazioni dopo un rifiuto | la proposta, con le modifiche, il prospetto del nuovo programma e la data prevista; in 6a segnala che la data limite non è rispettata; la domanda di chiarimento (3a); l'avviso di fuori ambito (3b); l'errore (4a).| 2-7, estensioni 3a, 3b, 4a, 5a–5c, 6a e 8a1 | Sì, avvia ciclo agentico |
 | `accettaProposta(proposta)` | `proposta`: l'identificativo della proposta in attesa. | Programma aggiornato | 8–9 | No |
-| `rifiutaProposta(proposta)` | `proposta`: l'identificativo della proposta in attesa. | Rifiuto registrato, programma invariato | 8b | No |
+| `rifiutaProposta(proposta)` | `proposta`: l'identificativo della proposta in attesa. | Rifiuto registrato, programma invariato; il sistema chiede cosa cambiare nella proposta | 8a | No |
+| `annullaSessione()` | nessuno | Sessione chiusa, programma e giacenza invariati | 8a2 | No |
