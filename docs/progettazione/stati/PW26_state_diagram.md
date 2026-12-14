@@ -36,7 +36,7 @@ stateDiagram-v2
     question1 --> view: [else] 
     question2 --> inserisci: [chiarimento]
     question2 --> close: [else]
-    state "Visualizza la proposta": view
+    state "Visualizza la proposta" as view
     view --> risposta: visualizzaProposta(proposta)
     risposta --> modifica: accettaProposta(proposta)
     state esito <<choice>>
@@ -46,7 +46,7 @@ stateDiagram-v2
     risposta --> emenda: rifiutaProposta(proposta)
     emenda --> close: annullaSessione() 
     emenda --> ciclo: inserisciTesto(testo)
-    close --> start
+    close --> [*]
 ```
 
 Il ramo [else] di question2 copre le risposte senza proposta e senza domanda: il fuori ambito (UC1 3b, UC2 3b, UC3 1b, UC4 1b; in UC6 è 2b) e le risposte che informano soltanto (UC4 3a e 4a).
@@ -84,4 +84,5 @@ stateDiagram-v2
     }
     db_update --> managed
     db_not_update --> managed
+    managed --> [*]
 ```
