@@ -26,10 +26,11 @@ Il Supervisore decide di riordinare il programma, di sua iniziativa oppure dopo 
 7. Il sistema sposta gli ordini che finirebbero dopo la data limite, cambiando il meno possibile.
 8. Il Supervisore decide sulla proposta: Decidere sulla proposta di programma.
 
+
 ### Estensioni
 - **1a**. La richiesta è ambigua: il sistema chiede chiarimenti al Supervisore e riprende dal passo 1.
 - **1b**. La richiesta è fuori ambito: il sistema lo dice e il caso d'uso termina senza modifiche.
 - **2a**. La lettura dei dati non riesce: il sistema segnala l'errore e il caso d'uso termina senza modifiche.
 - **3a**. La sequenza per data non rispetta tutte le date: il sistema lo segnala e riprende dal passo 6, perché riducendo i cambi una sequenza valida può ancora esistere.
 - **5a**. Il Supervisore sceglie il programma ordinato per data: il sistema riprende dal passo 8.
-- **7a**. Nessuna sequenza rispetta tutte le date: il sistema prepara un programma che minimizza il numero di ordini in ritardo e riprende dal passo 8.
+- **7a**. Dopo lo spostamento restano ordini in ritardo: il sistema li indica nella proposta e riprende dal passo 8.

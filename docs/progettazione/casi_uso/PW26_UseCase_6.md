@@ -33,6 +33,6 @@ Il Commerciale chiede al Supervisore di cambiare la data di consegna di un ordin
 - **3a**. La lettura dei dati non riesce: il sistema segnala l'errore e il caso d'uso termina senza modifiche.
 - **4a**. Con la nuova data l'ordine finirebbe in ritardo: il sistema lo segnala nella proposta e riprende dal passo 5.
 - **6a**. Il Supervisore rifiuta la proposta: il sistema registra il rifiuto e gli chiede cosa cambiare.
-  - **6a1**. Il Supervisore dà indicazioni sulla data: il sistema prepara una nuova proposta tenendone conto e riprende dal passo 5.
+  - **6a1**. Il Supervisore dà indicazioni sulla data: il sistema prepara una nuova proposta tenendone conto e riprende dal passo 4.
   - **6a2**. Il Supervisore annulla e procede manualmente: l'ordine resta invariato.
 - **7a**. Dopo l'applicazione l'ordine è in ritardo: il sistema notifica al Supervisore che il programma non rispetta più tutte le date, e il Supervisore può avviare *Riordinare il programma di produzione*.
