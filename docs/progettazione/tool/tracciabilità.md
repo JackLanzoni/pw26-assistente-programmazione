@@ -1,6 +1,6 @@
 | Caso d'uso | Passo | Azione | Tool |
 |---|---|---|---|
-| UC1 | 3. Il sistema ricava articolo, quantità e data limite. | Modello + Lettura | `cerca_articoli` |
+| UC1 | 3. Il sistema ricava articolo, quantità e data limite. | Modello + Lettura | `cerca_articoli_per_nome` |
 | UC1 | 3a. La richiesta è ambigua, per esempio un nome che corrisponde a più articoli o più richieste di materiale nello stesso testo o una data relativa: il sistema chiede chiarimenti al Supervisore e riprende dal passo 2. | Modello (risposta testuale) | - |
 | UC1 | 3b. La richiesta è fuori ambito: il sistema lo dice e il caso d'uso termina senza modifiche. | Modello (risposta testuale) | - |
 | UC1 | 4. Il sistema legge la giacenza dell'articolo, il programma e le modifiche registrate nel log. | Modello + Lettura | `leggi_situazione` |
@@ -12,19 +12,19 @@
 | UC1 | 6. Il sistema calcola la data prevista di fine produzione del LOTTO e la confronta con la data limite. | Modello + Calcolo | `calcola_data` |
 | UC1 | 6a. La data prevista supera la data limite: il sistema lo segnala nella proposta e riprende dal passo 7. | Modello + Calcolo | `calcola_data` |
 | UC1 | 7. Il sistema presenta la proposta: le modifiche, il prospetto del nuovo programma e la data prevista. | Modello + Scrittura | `scrivi_proposta` |
-| UC 2 | 3. Il sistema ricava il tipo di problema, la risorsa coinvolta e da quando sarà di nuovo disponibile. | Modello + Lettura | `cerca_articoli` |
+| UC 2 | 3. Il sistema ricava il tipo di problema, la risorsa coinvolta e da quando sarà di nuovo disponibile. | Modello + Lettura | `cerca_articoli_per_risorsa` |
 | UC 2 | 3a. La richiesta è ambigua, per esempio la risorsa non è identificabile o manca la data di ripartenza: il sistema chiede chiarimenti al Supervisore e riprende dal passo 2. | Modello (risposta testuale) | - |
 | UC 2 | 3b. La richiesta è fuori ambito: il sistema lo dice e il caso d'uso termina senza modifiche. | Modello (risposta testuale) | - |
-| UC2 | 4. Il sistema individua le schede colpite e gli ordini a programma che le usano. |  Modello + Lettura | `cerca_articoli` |
+| UC2 | 4. Il sistema individua le schede colpite e gli ordini a programma che le usano. |  Modello + Lettura | `cerca_articoli_per_risorsa` |
 | UC2 | 4a. La lettura dei dati non riesce: il sistema segnala l'errore e il caso d'uso termina senza modifiche. | Harness | - |
-| UC2 | 5. Il sistema verifica che nessun ordine colpito sia nell'orizzonte congelato. | Modello + calcolo | `leggi_situazione` |
+| UC2 | 5. Il sistema verifica che nessun ordine colpito sia nell'orizzonte congelato. | Modello + Lettura | `leggi_situazione` |
 | UC2 | 5a1. Il sistema segnala al Supervisore che bisogna intervenire sull'orizzonte congelato. | Modello (risposta testuale) | - |
 | UC2 | 5a2. Il Supervisore autorizza l'intervento sull'orizzonte congelato. | - |
 | UC2 | 5a3. Il sistema gli chiede indicazioni su come ordinare. | Modello (risposta testuale) | - |
 | UC2 | 5a4. Il Supervisore dà indicazioni: il sistema prepara la proposta tenendone conto e riprende dal passo 7. | Modello + Calcolo + Scrittura | `ordina_programma_data` + `scrivi_proposta` |
 | UC2 | 5a2a. Il Supervisore non autorizza l'intervento e blocca il processo: il caso d'uso termina senza modifiche. | Modello (risposta testuale) | - |
-| UC2 | 6. Il sistema prepara un programma che minimizza il numero di ordini in ritardo. | Modello + Calcolo | `ordina_programma_ritardo` + `scrivi_proposta` |
-| UC2 | 6a. Spostando solo gli ordini colpiti, nessun ordine va in ritardo: il sistema sposta solo quelli, senza riordinare il resto del programma, e riprende dal passo 7. Con un guasto bloccante tutto il programma slitta nel tempo e l'ordine resta lo stesso; con un guasto parziale o un semilavorato mancante, gli ordini colpiti passano dopo la data in cui la risorsa torna disponibile. | Modello + Calcolo | `ordina_programma_ritardo` + `scrivi_proposta` |
+| UC2 | 6. Il sistema prepara un programma che minimizza il numero di ordini in ritardo. | Modello + Calcolo | `ordina_programma_ordini_ritardo` + `scrivi_proposta` |
+| UC2 | 6a. Spostando solo gli ordini colpiti, nessun ordine va in ritardo: il sistema sposta solo quelli, senza riordinare il resto del programma, e riprende dal passo 7. Con un guasto bloccante tutto il programma slitta nel tempo e l'ordine resta lo stesso; con un guasto parziale o un semilavorato mancante, gli ordini colpiti passano dopo la data in cui la risorsa torna disponibile. | Modello + Calcolo | `ordina_programma_ordini_ritardo` + `scrivi_proposta` |
 | UC2 | 7. Il Supervisore decide sulla proposta: Decidere sulla proposta di programma. | Operazione di Sistema | - |
 | UC3 | 1a. La richiesta è ambigua: il sistema chiede chiarimenti al Supervisore e riprende dal passo 1. | Modello (risposta testuale) | - |
 | UC3 | 1b. La richiesta è fuori ambito: il sistema lo dice e il caso d'uso termina senza modifiche. | Modello (risposta testuale) | - |
@@ -35,8 +35,8 @@
 | UC3 | 4. Il sistema chiede al Supervisore se proseguire con la riduzione dei minuti di cambio. | Modello (risposta testuale) | - |
 | UC3 | 5a. Il Supervisore sceglie il programma ordinato per data: il sistema riprende dal passo 8. | Modello + Scrittura | `scrivi_proposta` |
 | UC3 | 6. Il sistema riordina gli ordini oltre l'orizzonte congelato per ridurre i minuti di cambio. | Modello + Calcolo | `ottimizza_programma` |
-| UC3 | 7. Il sistema sposta gli ordini che finirebbero dopo la data limite, cambiando il meno possibile. | Modello + Calcolo | `ordina_programma_ritardo` + `scrivi_proposta` |
-| UC3 | 7a. Nessuna sequenza rispetta tutte le date: il sistema prepara un programma che minimizza il numero di ordini in ritardo e riprende dal passo 8. | Modello (sull'uscita di ordina_programma_ritardo) | - |
+| UC3 | 7. Il sistema sposta gli ordini che finirebbero dopo la data limite, cambiando il meno possibile. | Modello + Calcolo | `ordina_programma_ordini_ritardo` + `scrivi_proposta` |
+| UC3 | 7a. Nessuna sequenza rispetta tutte le date: il sistema prepara un programma che minimizza il numero di ordini in ritardo e riprende dal passo 8. | Modello (sull'uscita di ordina_programma_ordini_ritardo) | - |
 | UC4 | 1a. La richiesta è ambigua: il sistema chiede chiarimenti al Supervisore e riprende dal passo 1. | Modello (risposta testuale) | - |
 | UC4 | 1b. La richiesta è fuori ambito: il sistema lo dice e il caso d'uso termina senza modifiche. | Modello (risposta testuale) | - |
 | UC4 | 2. Il sistema legge il programma, lo scenario produttivo in vigore, le giacenze e le modifiche registrate nel log. | Modello + Lettura | `leggi_situazione` |
@@ -50,7 +50,7 @@
 | UC5 | 1. Il sistema presenta la proposta: le modifiche, il prospetto del nuovo programma, i minuti di cambio e gli eventuali ordini in ritardo. | Operazione di sistema (visualizzaProposta) | - |
 | UC5 | 2. Il Supervisore verifica la proposta e la accetta. | Operazione di sistema (accettaProposta) | - |
 | UC5 | 2a. Il Supervisore rifiuta la proposta: il sistema registra il rifiuto e gli chiede cosa cambiare. | Operazione di sistema (rifiutaProposta) | - |
-| UC5 | 2a1. Il Supervisore dà indicazioni, per esempio di minimizzare il ritardo totale invece del numero di ordini in ritardo: il sistema prepara una nuova proposta tenendone conto e riprende dal passo 1. | Modello + Calcolo + Scrittura | `ordina_programma_ritardo`+ `scrivi_proposta`|
+| UC5 | 2a1. Il Supervisore dà indicazioni, per esempio di minimizzare il ritardo totale invece del numero di ordini in ritardo: il sistema prepara una nuova proposta tenendone conto e riprende dal passo 1. | Modello + Calcolo + Scrittura | `ordina_programma_ritardo_totale`+ `scrivi_proposta`|
 | UC5 | 2a2. Il Supervisore annulla e procede manualmente: il programma resta invariato. | Operazione di sistema (annullaSessione) | - |
 | UC6 | 2. Il sistema ricava l'ordine e la nuova data. | Modello + Lettura | `leggi_situazione` |
 | UC6 | 2a. La richiesta è ambigua, per esempio l'articolo ha più ordini a programma o la data è relativa: il sistema chiede chiarimenti al Supervisore e riprende dal passo 1. | Modello (risposta testuale) | - |
