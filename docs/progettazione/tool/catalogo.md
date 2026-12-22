@@ -2,7 +2,8 @@
 | --- | --- | --- | --- | --- |
 | `cerca_articoli_per_nome` | Lettura | true | Restituisce gli articoli il cui nome corrisponde | UC1 3 |
 | `cerca_articoli_per_risorsa` | Lettura | true | Ricava articoli, quantità e data limite partendo da una risorsa utilizzata | UC2 3, 4 |
-| `leggi_situazione` | Lettura | true | Legge la giacenza dell'articolo, il programma e le modifiche registrate nel log | UC1 4; UC2 5; UC3 2; UC4 2; UC6 2, 3 |
+| `leggi_programma` | Lettura | true | Legge la sequenza degli ordini, con tipo (LOTTO, ROTAZIONE, FERMO), quantità, data limite e congelato | UC2 5, UC3 2, UC4 2, UC6 3 |
+| `leggi_articolo` | Lettura | true | Legge la giacenza e gli ordini di un dato articolo | UC1 4, UC6 2 |
 | `calcola_produzione_articolo` | Calcolo | true | Rileva che la quantità di un articolo da produrre tenendo conto della giacenza e della quantità già programmata come ROTAZIONE e calcola la quantità da programmare come LOTTO se c'è una richiesta o come ROTAZIONE se la giacenza è inferiore al limite | UC1 5, 5a, 5b, 5c |
 | `calcola_data` | Calcolo | true | Calcola la data prevista di fine produzione | UC1 6, 6a; UC6 4, 6a1 |
 | `scrivi_proposta` | Scrittura | false | Scrive la proposta: le modifiche, il prospetto del nuovo programma e la data prevista | UC1 7; UC2 5a4, 6, 6a; UC3 5a, 7; UC4 5; UC5 2a1; UC6 5, 6a1 |
