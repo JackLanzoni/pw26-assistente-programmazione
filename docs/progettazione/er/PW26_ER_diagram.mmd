@@ -89,20 +89,18 @@ Magazzino |o--|| Articolo : codice_articolo
 
 Ordine {
     CHAR codice_identificativo PK
-    INT mq_richiesti "G4, O6, O10"
+    INT mq_richiesti "G4, O6"
     DATE? data_limite "G3, O2"
     CHAR? non_prima_di "G3"
-    CHAR? codice_articolo FK "O3, O8"
-    CHAR richiedente "O1, O2, O3, O8, O9, O10"
-    CHAR? inizio_fermo "G3, O9"
-    CHAR? fine_fermo "G3, O9"
+    CHAR codice_articolo FK "O3, O8"
+    CHAR richiedente "O1, O2, O3, O8"
 }
 
-Ordine }o..o| Articolo : codice_articolo
+Ordine }o..|| Articolo : codice_articolo
 
 Programma_Produzione {
     CHAR codice_identificativo PK
-    INT mq_da_produrre "G4, O6, O10"
+    INT mq_da_produrre "G4, O6"
     CHAR codice_ordine FK, UK "O4, O5"
     INT posizione_programma "O7"
 }
@@ -155,11 +153,19 @@ Giorno_lavorativo {
 Giorno_festivo {
     CHAR codice_identificativo PK 
     DATE data_festivo "G3, S4"
+    INT numero_turni "G4, S6"
     CHAR codice_scenario_produttivo FK "S4"
 }
 
 Giorno_lavorativo }o..|| Scenario_produttivo : codice_scenario_produttivo
 Giorno_festivo }o..|| Scenario_produttivo : codice_scenario_produttivo
+
+Utente {
+    CHAR codice_identificativo PK
+    VARCHAR nome_utente UK "A1"
+    VARCHAR hash_password "A2"
+    CHAR ruolo "A3"
+}
 
 Vincoli_di_integrita {
     G1 database "Una chiave primaria CHAR non deve essere vuota (NOT NULL)"
@@ -169,16 +175,14 @@ Vincoli_di_integrita {
     T1 database "tipo: attiva, disattiva, cambio, accidentale"
     T2 database "attributo: nome di una colonna di confronto"
     T3 database "Una riga con tipo disattiva ha zero minuti"
-    O1 aperto "richiedente da un elenco chiuso"
+    O1 database "richiedente: LOTTO, ROTAZIONE, FERMO"
     O2 database "data_limite vuota se e solo se l'ordine è una ROTAZIONE o un FERMO"
     O3 codice "Al massimo una ROTAZIONE a programma per articolo"
     O4 database "Al massimo una riga di programma per ordine (UK su codice_ordine)"
     O5 codice "Ogni ordine ha la sua riga di programma"
     O6 codice_o_trigger "mq_da_produrre non minore di mq_richiesti dell'ordine"
-    O7 aperto "posizione_programma unica?"
-    O8 database "codice_articolo vuoto se e solo se l'ordine è un FERMO"
-    O9 database "inizio_fermo e fine_fermo valorizzati se e solo se l'ordine è un FERMO, con inizio_fermo < fine_fermo"
-    O10 codice_o_trigger "Un FERMO ha mq_richiesti e mq_da_produrre uguali a 0"
+    O7 database "posizione_programma unica, controllata alla fine della transazione"
+    O8 database "codice_articolo è 000 se e solo se l'ordine è un FERMO"
     L1 database "Vietato visualizzazione = FALSE con accettazione = TRUE"
     L2 database "I due BOOL sono tutti e due NULL o tutti e due valorizzati"
     L3 codice "I due BOOL sono NULL se e solo se la riga non ha caselle"
@@ -188,7 +192,7 @@ Vincoli_di_integrita {
     L7 nessuno "record non garantito: per gli inserimenti in attesa la riga non esiste"
     L8 database "data_accettazione solo se visualizzazione = TRUE; accettazione = TRUE solo con data_accettazione"
     L9 database "Una riga del PROAD ha visualizzazione e accettazione TRUE"
-    S1 aperto "Un solo scenario TRUE, oppure vale il più recente tra i TRUE"
+    S1 database "Un solo scenario TRUE: attivarne uno spegne quello in vigore (trigger)"
     S2 database "Un nuovo scenario nasce con attivata = TRUE (DEFAULT)"
     S3 database "Un solo giorno della settimana per scenario (UNIQUE su due colonne)"
     S4 database "Una data festiva una sola volta per scenario (UNIQUE su due colonne)"
@@ -196,4 +200,7 @@ Vincoli_di_integrita {
     S6 codice_o_trigger "numero_turni × durata_turno_minuti ≤ 1440"
     S7 codice "Un giorno mancante vale zero turni"
     S8 aperto "soglia_riempimento_programma_minuti > orizzonte_congelato_minuti"
+    A1 database "nome_utente non vuoto e unico (UK)"
+    A2 database "hash_password contiene un hash Argon2id, mai la password in chiaro"
+    A3 database "ruolo: SUPERVISORE, PRODUZIONE"
 }
