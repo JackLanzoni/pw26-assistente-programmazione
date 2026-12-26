@@ -1,5 +1,5 @@
 ```mermaid
-flowchart LR
+flowchart TD
 subgraph Sistema
     subgraph interfaccia["Interfaccia"]
         riga["Interfaccia a riga di comando"]
