@@ -5,6 +5,7 @@ Non conosce: MCP, il modello, il database
 """
 import math
 from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 from assistant.database import manager
 CARATTERISTICHE = {
     "PRESSA": ("formato", "tampone", "terra"),
@@ -122,3 +123,62 @@ def aggiungi_minuti_lavoro(inizio: datetime, minuti: int, calendario: dict, scen
                 return partenza + timedelta(minutes=minuti)
             minuti -= disponibili
         giorno += timedelta(days=1)
+
+def calcola_fine(programma: list[dict], indice: int, partenza: datetime, tempi: list[dict], calendario: dict, scenario: dict) -> datetime:
+    """Calcola l'orario di fine di una produzione"""
+    tempo_produzione = calcola_durata_produzione(programma[indice])
+    tempo_cambio = 0
+    if indice > 0:
+        tempo_cambio = calcola_minuti_cambio(programma[indice - 1], programma[indice], tempi)
+        partenza = calcola_fine(programma, indice - 1, partenza, tempi, calendario, scenario)
+    return aggiungi_minuti_lavoro(partenza, tempo_produzione + tempo_cambio, calendario, scenario)
+
+def calcola_data(programma: list[dict], indice: int, partenza: datetime, tempi: list[dict], calendario: dict, scenario: dict) -> dict:
+    """Calcola quando finisce l'ordine e se è in ritardo"""
+    data_fine = calcola_fine(programma, indice, partenza, tempi, calendario, scenario)
+    data_prevista = programma[indice]["data_limite"]
+    ritardo = 0
+    if data_prevista is None:
+        ritardo = None
+    elif data_fine.date() > data_prevista:
+        ritardo = (data_fine.date() - data_prevista).days
+    return {"data_prevista": data_fine, "ritardo": ritardo}
+
+def leggi_programma(partenza: date = None) -> list[dict]:
+    """Restituisce il programma con le date calcolate."""
+    if partenza is None:
+        partenza = datetime.now(ZoneInfo("Europe/Rome"))
+    programma = manager.get_programma()
+    tempi = manager.get_tempi_standard()
+    calendario = manager.get_calendario()
+    scenario = manager.get_scenario()
+    if scenario is None:
+        raise ValueError("Nessuno scenario produttivo in vigore")
+    programma_produzione = []
+    posizione = 0
+    data_raggiunta = partenza
+    fine_orizzonte = aggiungi_minuti_lavoro(partenza, scenario['orizzonte_congelato_minuti'], calendario, scenario)
+    for ordine in programma:
+        risultato = calcola_data(programma, posizione, partenza, tempi, calendario, scenario)
+        ordine['data_prevista'] = risultato['data_prevista']
+        ordine['ritardo'] = risultato['ritardo']
+        ordine['congelato'] = False
+        if fine_orizzonte > data_raggiunta:
+            ordine['congelato'] = True
+        data_raggiunta = ordine['data_prevista']
+        posizione += 1
+        programma_produzione.append({
+            'posizione_programma': ordine['posizione_programma'], 
+            'codice_ordine': ordine['codice_ordine'], 
+            'tipo_ordine': ordine['richiedente'], 
+            'quantita': ordine['mq_da_produrre'], 
+            'data_limite': ordine['data_limite'],
+            'codice_articolo': ordine['codice_articolo'], 
+            'nome_serie': ordine['nome_serie'], 
+            'nome_colore': ordine['nome_colore'], 
+            'formato': ordine['formato'],
+            'data_prevista': ordine['data_prevista'], 
+            'ritardo': ordine['ritardo'], 
+            'congelato': ordine['congelato']
+        })
+    return programma_produzione
