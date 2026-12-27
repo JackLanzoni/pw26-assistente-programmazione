@@ -1,0 +1,112 @@
+"""Gestore del database per conto del programma
+
+Non conosce il modello.
+"""
+import os
+
+import psycopg
+from dotenv import load_dotenv
+from psycopg.rows import dict_row
+
+load_dotenv()
+
+
+def _connect():
+    return psycopg.connect(
+        host=os.getenv("POSTGRES_HOST", "localhost"),
+        port=os.getenv("POSTGRES_PORT", "5432"),
+        user=os.environ["POSTGRES_USER"],
+        password=os.environ["POSTGRES_PASSWORD"],
+        dbname=os.environ["POSTGRES_DB"],
+        row_factory=dict_row,
+    )
+
+
+def get_scenario() -> dict | None:
+    """
+    Restituisce lo scenario produttivo in vigore.
+
+    Ritorna un dizionario con tutte le colonne di scenario_produttivo.
+    I tempi (soglia, orizzonte, turno, lotto minimo) sono in minuti (int).
+    None se nessuno scenario è in vigore.
+    """
+    with _connect() as connection:
+        return connection.execute(
+            "SELECT * FROM scenario_produttivo WHERE attivata"
+        ).fetchone()
+
+def get_programma() -> list[dict]:
+    """
+    Restituisce il programma di produzione.
+    
+    Ritorna una lista di dizionari con un dizionario per riga.
+    Se non ci sono ordini l'elenco è vuoto.
+    pezzi_min è un Decimal
+    Le voci data_limite e scheda_digitale possono essere None.
+    """
+    with _connect() as connection:
+        return connection.execute(
+            """ 
+            SELECT  p.posizione_programma, p.mq_da_produrre,
+                    p.codice_ordine, o.richiedente, o.data_limite,
+                    a.codice_identificativo AS codice_articolo, a.nome_serie, a.nome_colore,
+                    f.larghezza_mm, f.lunghezza_mm, f.pezzi_min,
+                    ps.tampone, ps.terra,
+                    ss.tipo_engobbio, ss.tipo_smalto,
+                    ss.applicazione_engobbio, ss.applicazione_smalto,
+                    ss.scheda_digitale
+            FROM programma_produzione p
+            JOIN ordine o ON o.codice_identificativo = p.codice_ordine
+            JOIN articolo a ON a.codice_identificativo = o.codice_articolo
+            JOIN pressa_scheda ps ON ps.codice_identificativo = a.scheda_pressa
+            JOIN tampone t ON t.codice_identificativo = ps.tampone
+            JOIN formato f ON f.codice_identificativo = t.formato
+            JOIN smalteria_scheda ss ON ss.codice_identificativo = a.scheda_smalteria
+            JOIN applicazione a1 ON a1.codice_identificativo = ss.applicazione_engobbio
+            JOIN applicazione a2 ON a2.codice_identificativo = ss.applicazione_smalto
+            ORDER BY p.posizione_programma
+            """
+        ).fetchall()
+
+def get_tempi_standard() -> list[dict]:
+    """
+    Restituisce i tempi standard per ogni applicazione.
+    
+    Ritorna una lista di dizionari con un dizionario per riga.
+    I minuti sono interi.
+    """
+    with _connect() as connection:
+        return connection.execute(
+            """
+            SELECT * 
+            FROM tempi_standard
+            """
+        ).fetchall()
+
+def get_calendario() -> dict[str, list[dict]]:
+    """
+    Restituisce il calendario di attivtà della produzione.
+    
+    Il dizionario ha due chiavi:
+    - 'lavorativi': giorno della settimana e numero di turni; un giorno assente vale 0 turni
+    - 'festivi': date che fanno eccezione, con il loro numero di turni; una data assente è un giorno normale.
+    La lista contiene il dizionario con il giorno e il numero di turni.
+    """
+    with _connect() as connection:
+        lavorativi = connection.execute(
+            """
+            SELECT l.giorno_settimana, l.numero_turni
+            FROM giorno_lavorativo l
+            JOIN scenario_produttivo s ON s.codice_identificativo = l.codice_scenario_produttivo
+            WHERE s.attivata
+            """
+        ).fetchall()
+        festivi = connection.execute(
+            """
+            SELECT f.data_festivo, f.numero_turni
+            FROM giorno_festivo f
+            JOIN scenario_produttivo s ON s.codice_identificativo = f.codice_scenario_produttivo
+            WHERE s.attivata
+            """
+        ).fetchall()
+        return {"lavorativi": lavorativi, "festivi": festivi}

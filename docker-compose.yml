@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:16
+    environment:                       # i valori arrivano da .env
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:5432:5432"          # raggiungibile solo dal tuo Mac
+    volumes:
+      - pgdata:/var/lib/postgresql/data    # i dati restano qui
+      # script eseguiti solo quando i dati sono vuoti, in ordine di nome
+      - ./database/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/02_dati_base.sql:/docker-entrypoint-initdb.d/02_dati_base.sql:ro
+      - ./database/03_dati_dimostrativi.sql:/docker-entrypoint-initdb.d/03_dati_dimostrativi.sql:ro
+
+volumes:
+  pgdata:

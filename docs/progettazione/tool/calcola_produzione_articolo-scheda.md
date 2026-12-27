@@ -42,6 +42,7 @@ Rileva la quantità di un articolo da produrre tenendo conto della giacenza: se 
 - `codice_identificativo` inesistente: parametro errato (F-10).
 - `quantita` minore o uguale a zero: parametro errato (F-10).
 - `data_limite` che non è una data valida nel formato AAAA-MM-GG: parametro errato (F-10).
+- `data_limite` precedente alla data odierna: parametro errato (F-10).
 
 Non sono errori: la giacenza che non copre la richiesta e la ROTAZIONE nell'orizzonte congelato. Il tool restituisce un risultato normale e lo spiega in `azione`.
 
