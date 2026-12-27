@@ -50,7 +50,7 @@ def get_programma() -> list[dict]:
             SELECT  p.posizione_programma, p.mq_da_produrre,
                     p.codice_ordine, o.richiedente, o.data_limite,
                     a.codice_identificativo AS codice_articolo, a.nome_serie, a.nome_colore,
-                    f.larghezza_mm, f.lunghezza_mm, f.pezzi_min,
+                    f.larghezza_mm, f.lunghezza_mm, f.pezzi_min, f.codice_identificativo AS formato,
                     ps.tampone, ps.terra,
                     ss.tipo_engobbio, ss.tipo_smalto,
                     ss.applicazione_engobbio, ss.applicazione_smalto,

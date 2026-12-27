@@ -22,7 +22,9 @@ INSERT INTO Tempi_Standard (tipo_reparto, attributo, tipo, minuti) VALUES
     ('SMALTERIA', 'applicazione_smalto',   'cambio',    75),
     ('SMALTERIA', 'scheda_digitale',       'cambio',    15),
     ('SMALTERIA', 'scheda_digitale',       'attiva',    15),
-    ('SMALTERIA', 'scheda_digitale',       'disattiva',  0);
+    ('SMALTERIA', 'scheda_digitale',       'disattiva',  0),
+    ('PRESSA',    'formato', 'cambio', 240),
+    ('SMALTERIA', 'formato', 'cambio', 60);
 
 -- Articolo 000: il guasto bloccante. Pezzo da 1 m2, 1 pezzo al minuto: i m2 sono i minuti di fermo.
 INSERT INTO Formato VALUES ('FOR-000', 1000, 1000, 1);

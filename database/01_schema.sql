@@ -72,7 +72,7 @@ CREATE TABLE Reparto (
 
 CREATE TABLE Tempi_Standard (
     tipo_reparto TEXT REFERENCES Reparto NOT NULL, 
-    attributo TEXT NOT NULL CONSTRAINT t2_attributo CHECK(attributo IN('tampone', 'terra', 'tipo_engobbio', 'tipo_smalto', 'applicazione_engobbio', 'applicazione_smalto', 'scheda_digitale')),
+    attributo TEXT NOT NULL CONSTRAINT t2_attributo CHECK(attributo IN('tampone', 'terra', 'tipo_engobbio', 'tipo_smalto', 'applicazione_engobbio', 'applicazione_smalto', 'scheda_digitale', 'formato')),
     tipo TEXT NOT NULL CONSTRAINT t1_tipo CHECK(tipo IN ('attiva', 'disattiva', 'cambio', 'accidentale')),
     minuti INTEGER NOT NULL CONSTRAINT g4_minuti CHECK(minuti >= 0),
     
