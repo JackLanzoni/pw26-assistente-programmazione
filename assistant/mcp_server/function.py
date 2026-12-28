@@ -93,7 +93,7 @@ def calcola_riempimento() -> dict:
     if  booleano:
         messaggio = f'Il programma copre {turni} turni di produzione e la soglia di riempimento è di {soglia // durata_turno} turni: il riempimento è sufficiente.'
     else:
-        messaggio = f'Il programma copre {turni} turni di produzione e la soglia di riempimento è di {soglia // durata_turno} turni: il riempimento è insufficiente.'
+        messaggio = f'Il programma copre {turni} turni di produzione e la soglia di riempimento è di {soglia // durata_turno} turni: il riempimento è insufficiente, mancano {(soglia // durata_turno) - turni} turni.'
     return {'riempimento_raggiunto': booleano, 'messaggio': messaggio }
 
 def trova_turni(giorno: date, calendario: dict[str, list[dict]]) -> int:
