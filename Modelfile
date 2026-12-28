@@ -1,0 +1,4 @@
+# Modello usato dall'harness. Si crea con: ollama create gemma4-pw -f Modelfile
+FROM gemma4:12b
+PARAMETER num_ctx 16384
+PARAMETER temperature 0

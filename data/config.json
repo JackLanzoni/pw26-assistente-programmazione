@@ -1,0 +1,11 @@
+{
+  "backend": "ollama",
+  "base_url": "http://localhost:11434/v1",
+  "model": "gemma4-pw",
+  "max_iterations": 8,
+  "timeout_seconds": 120,
+  "tools": {
+    "leggi_programma": true,
+    "calcola_riempimento": true
+  }
+}
