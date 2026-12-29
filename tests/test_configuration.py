@@ -1,8 +1,10 @@
+import asyncio
 import json
 
 import pytest
 
 from assistant.harness.configuration import CONFIG_PATH, ConfigurationError, load_configuration
+from assistant.mcp_server.tool import server
 
 
 def test_file_del_repository():
@@ -36,12 +38,13 @@ def test_valore_non_valido(tmp_path, voce, valore):
 
 
 def test_tool_uguali_a_quelli_del_server():
-    load_configuration().check_tools(["leggi_programma", "calcola_riempimento"])
+    offerti = [tool.name for tool in asyncio.run(server.list_tools())]
+    load_configuration().check_tools(offerti)
 
 
 @pytest.mark.parametrize("offerti, nome", [
-    (["leggi_programma", "calcola_riempimento", "calcola_data"], "calcola_data"),    # manca in configurazione
-    (["leggi_programma"], "calcola_riempimento"),                                    # il server non lo offre
+    (["leggi_programma", "tool_inventato"], "tool_inventato"),      # manca in configurazione
+    (["leggi_programma"], "calcola_riempimento"),                   # il server non lo offre
 ])
 def test_tool_diversi_da_quelli_del_server(offerti, nome):
     with pytest.raises(ConfigurationError, match=nome):

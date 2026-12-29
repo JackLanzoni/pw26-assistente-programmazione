@@ -110,3 +110,51 @@ def get_calendario() -> dict[str, list[dict]]:
             """
         ).fetchall()
         return {"lavorativi": lavorativi, "festivi": festivi}
+
+def get_articoli_by_name(parole: list[str]) -> list[dict]:
+    """
+    Restutuisce gli articoli il cui nome corrisponde al testo passato come parametro; se gli articoli sono più 
+    d'uno o nessuno, il modello chiede chiarimenti al Supervisore.
+    
+    Ritorna una lista di dizionari con le chiavi "codice_articolo", "nome_serie", "nome_colore", "formato".
+    """
+    with _connect() as connection:
+        return connection.execute(
+            """
+            SELECT  a.codice_identificativo AS codice_articolo, 
+                    a.nome_serie, a.nome_colore, 
+                    f.larghezza_mm / 10 || 'x' || f.lunghezza_mm / 10 AS formato
+            FROM articolo a 
+            JOIN pressa_scheda ps ON ps.codice_identificativo = a.scheda_pressa
+            JOIN tampone t ON t.codice_identificativo = ps.tampone
+            JOIN formato f ON f.codice_identificativo = t.formato
+            WHERE a.codice_identificativo <> '000'
+            AND a.nome_serie || ' ' || a.nome_colore ILIKE ALL(%s)
+            ORDER BY a.codice_identificativo
+            """,
+            ([f"%{parola}%" for parola in parole],)
+        ).fetchall()
+
+def get_articolo(codice: str) -> dict | None:
+    """
+    Restituisce la situazione giacenza di un articolo.
+    
+    Ritorna un dizionario con  "codice_articolo", "nome_serie", "nome_colore", "formato", "giacenza_mq", 
+    "giacenza_minima_mq", "ordini"
+    """
+    with _connect() as connection:
+            return connection.execute(
+                """
+                SELECT  a.codice_identificativo AS codice_articolo,
+                        a.nome_serie, a.nome_colore, 
+                        f.larghezza_mm / 10 || 'x' || f.lunghezza_mm / 10 AS formato, 
+                        m.giacenza_mq, m.giacenza_minima_mq
+                FROM articolo a 
+                JOIN pressa_scheda ps ON ps.codice_identificativo = a.scheda_pressa
+                JOIN tampone t ON t.codice_identificativo = ps.tampone
+                JOIN formato f ON f.codice_identificativo = t.formato
+                JOIN magazzino m ON m.codice_articolo = a.codice_identificativo
+                WHERE a.codice_identificativo = %s
+                """,
+                (codice,)
+            ).fetchone()

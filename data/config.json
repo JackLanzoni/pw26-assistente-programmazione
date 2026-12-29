@@ -6,6 +6,8 @@
   "timeout_seconds": 120,
   "tools": {
     "leggi_programma": true,
-    "calcola_riempimento": true
+    "calcola_riempimento": true,
+    "cerca_articoli_per_nome": true,
+    "leggi_articolo": true
   }
 }

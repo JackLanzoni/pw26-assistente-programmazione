@@ -182,3 +182,29 @@ def leggi_programma(partenza: date = None) -> list[dict]:
             'congelato': ordine['congelato']
         })
     return programma_produzione
+
+def cerca_articoli_per_nome(testo: str) -> list[dict]:
+    """Restituisce gli articoli il cui nome corrisponde al testo passato come parametro"""
+    parole = testo.split()
+    if parole == []:
+        raise ValueError(f"Parametri errati: il testo da cercare è vuoto")
+    articoli = manager.get_articoli_by_name(parole)
+    return articoli
+
+def leggi_articolo(codice_articolo: str) -> dict:
+    """Legge la situazione giacenza e ordini di un articolo."""
+    articolo = manager.get_articolo(codice_articolo)
+    if articolo == None:
+        raise ValueError(f"Parametri errati: l'articolo {codice_articolo} non esiste")
+    programma = manager.get_programma()
+    articolo['ordini'] = []
+    for ordine in programma:
+        if ordine["codice_articolo"] == codice_articolo:
+            the_dict = {}
+            the_dict['codice_ordine'] = ordine['codice_ordine']
+            the_dict['tipo_ordine'] = ordine['richiedente']
+            the_dict['data_limite'] = ordine['data_limite']
+            the_dict['posizione_programma'] = ordine['posizione_programma']
+            the_dict['quantita_mq'] = ordine['mq_da_produrre']
+            articolo['ordini'].append(the_dict)
+    return articolo

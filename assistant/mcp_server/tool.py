@@ -21,13 +21,33 @@ def calcola_riempimento() -> dict:
     except ValueError as errore:
         raise ToolError(str(errore)) from errore
 
+
 @server.tool(annotations=SOLA_LETTURA)
-def  leggi_programma() -> dict:
+def leggi_programma() -> dict:
     """Elenca gli ordini in programma, in sequenza, esponendo i dettagli di produzione come dizionario. Non calcola il riempimento e non basta per dire se il programma è pieno."""
     try:
         return {"programma": function.leggi_programma()}
     except ValueError as errore:
         raise ToolError(str(errore)) from errore
+
+
+@server.tool(annotations=SOLA_LETTURA)
+def cerca_articoli_per_nome(testo: str) -> dict:
+    """Cerca gli articoli il cui nome corrisponde alle parole usate dal Supervisore (serie, colore o tutti e due). Se non ne trova uno solo, chiedi chiarimenti: non scegliere tu."""
+    try:
+        return {"articoli": function.cerca_articoli_per_nome(testo)}
+    except ValueError as errore:
+        raise ToolError(str(errore)) from errore
+
+
+@server.tool(annotations=SOLA_LETTURA)
+def leggi_articolo(codice_articolo) -> dict:
+    """Legge giacenza, giacenza minima e ordini a programma di un articolo, in metri quadri. Il codice si ottiene con cerca_articoli_per_nome."""
+    try:
+        return function.leggi_articolo(codice_articolo)
+    except ValueError as errore:
+        raise ToolError(str(errore)) from errore
+
 
 if __name__ == "__main__":
     server.run()
