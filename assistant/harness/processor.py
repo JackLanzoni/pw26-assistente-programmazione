@@ -32,6 +32,7 @@ class Processor:
         self._logger = logger
         self._tools = []
         self._messages = []
+        self.closed = False
 
 
     async def start_harness(self) -> None:
@@ -76,5 +77,6 @@ class Processor:
                 iteration += 1
         except (CycleStopped, ModelError, ToolExecutionError) as error:
             # STATO: arresto del ciclo
+            self.closed = True
             self._logger.write_end_request(str(error))
             return str(error)

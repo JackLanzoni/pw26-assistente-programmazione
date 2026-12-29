@@ -171,7 +171,7 @@ def leggi_programma(partenza: date = None) -> list[dict]:
             'posizione_programma': ordine['posizione_programma'], 
             'codice_ordine': ordine['codice_ordine'], 
             'tipo_ordine': ordine['richiedente'], 
-            'quantita': ordine['mq_da_produrre'], 
+            'quantita_mq': ordine['mq_da_produrre'], 
             'data_limite': ordine['data_limite'],
             'codice_articolo': ordine['codice_articolo'], 
             'nome_serie': ordine['nome_serie'], 
