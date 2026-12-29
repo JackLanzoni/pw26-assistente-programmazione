@@ -15,7 +15,7 @@ SOLA_LETTURA = ToolAnnotations(read_only_hint=True)
 
 @server.tool(annotations=SOLA_LETTURA)
 def calcola_riempimento() -> dict:
-    """Calcola per quanti turni il programma dà lavoro alla linea e dice se raggiunge la soglia di riempimento dello scenario in vigore."""
+    """Calcola per quanti turni il programma dà lavoro alla linea e dice se raggiunge la soglia di riempimento dello scenario in vigore. La soglia è il lavoro minimo che la linea deve avere davanti: superarla è un bene e non vuol dire che la linea è satura. Non dice se c'è posto per un nuovo ordine."""
     try:
         return function.calcola_riempimento()
     except ValueError as errore:
@@ -41,7 +41,7 @@ def cerca_articoli_per_nome(testo: str) -> dict:
 
 
 @server.tool(annotations=SOLA_LETTURA)
-def leggi_articolo(codice_articolo) -> dict:
+def leggi_articolo(codice_articolo: str) -> dict:
     """Legge giacenza, giacenza minima e ordini a programma di un articolo, in metri quadri. Il codice si ottiene con cerca_articoli_per_nome."""
     try:
         return function.leggi_articolo(codice_articolo)
