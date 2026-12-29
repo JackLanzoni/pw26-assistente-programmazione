@@ -46,28 +46,35 @@ class Processor:
         """Porta una richiesta fino alla risposta del modello, oppure al messaggio di arresto."""
         iteration = 1
         self._messages.append(Message("user", text))
+        self._logger.write_request(text)
         try:
             # STATO: attesa della risposta del modello
             while True:
-                response = self._adapter.generate(self._messages, self._tools)
-                self._messages.append(response.to_message())
                 tools_name_list = [tool.name for tool in self._tools]
+                self._logger.write_model_request(self._messages, tools_name_list)
+                response = self._adapter.generate(self._messages, self._tools)
+                self._logger.write_agent_action(response, response.input_tokens, response.output_tokens)
+                self._messages.append(response.to_message())
                 # SCELTA: risposta
                 if not response.tool_calls:
+                    self._logger.write_end_request("risposta finale")
                     return response.text
                 # SCELTA: controllo, prima di eseguire qualunque tool
-                if iteration == self._configuration.max_iterations:
-                    raise CycleStopped("Il numero massimo di iterazioni è stato raggiunto")
                 for call in response.tool_calls:
+                    self._logger.write_tool_call(call.name, call.raw_arguments)
                     if call.name not in tools_name_list:
                         raise CycleStopped(f"Il tool {call.name} richiesto non è presente nell'elenco dei tool disponibili")
                     if call.arguments is None:
                         raise CycleStopped(f"Parametri errati per {call.name} ")
+                if iteration == self._configuration.max_iterations:
+                    raise CycleStopped("Il numero massimo di iterazioni è stato raggiunto")
                 # STATO: esecuzione dei tool
                 for call in response.tool_calls:
                     tool_result = await self._client.call_tool(call.name, call.arguments)
                     self._messages.append(Message("tool", tool_result, tool_call_id=call.id))
+                    self._logger.write_tool_result(call.name, tool_result)
                 iteration += 1
         except (CycleStopped, ModelError, ToolExecutionError) as error:
             # STATO: arresto del ciclo
+            self._logger.write_end_request(str(error))
             return str(error)
