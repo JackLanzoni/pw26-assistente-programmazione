@@ -1,0 +1,131 @@
+"""Prova il ciclo agentico con un modello e un client finti: niente Ollama, MCP o base dati."""
+import asyncio
+
+from assistant.harness.adapter import ModelError, ModelResponse, ToolCall, ToolDefinition
+from assistant.harness.client import ToolExecutionError
+from assistant.harness.configuration import Configuration
+from assistant.harness.logger import Logger
+from assistant.harness.processor import Processor
+
+
+class FakeAdapter:
+    """Un modello che dà, una dopo l'altra, le risposte preparate dal test."""
+
+    def __init__(self, *responses):
+        self._responses = list(responses)
+        self.received = []                      # i messaggi visti a ogni chiamata
+
+    def generate(self, messages, tools):
+        self.received.append(list(messages))
+        response = self._responses.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+
+class FakeClient:
+    """Un client che annota le chiamate e risponde sempre allo stesso modo."""
+
+    def __init__(self, result="13 turni su 10"):
+        self._result = result
+        self.calls = []
+
+    async def call_tool(self, name, arguments):
+        self.calls.append((name, arguments))
+        if isinstance(self._result, Exception):
+            raise self._result
+        return self._result
+
+
+def risponde(text):
+    return ModelResponse(text, [], None, 10, 5)
+
+
+def chiede(*tool_calls):
+    return ModelResponse("", list(tool_calls), None, 10, 5)
+
+
+RIEMPIMENTO = ToolCall("call_1", "calcola_riempimento", "{}", {})
+PROGRAMMA = ToolCall("call_2", "leggi_programma", "{}", {})
+INESISTENTE = ToolCall("call_3", "leggi_meteo", "{}", {})
+JSON_ROTTO = ToolCall("call_4", "calcola_riempimento", "{", None)
+
+
+def prepara(tmp_path, adapter, client, max_iterations=8):
+    nomi = ("leggi_programma", "calcola_riempimento")
+    configuration = Configuration("ollama", "http://finto", "finto", max_iterations, 5, {nome: True for nome in nomi})
+    processor = Processor(configuration, adapter, client, Logger("ollama", "finto", tmp_path))
+    processor._tools = [ToolDefinition(nome, "", {"type": "object", "properties": {}}) for nome in nomi]
+    return processor
+
+
+def chiedi(processor, text="Il programma è abbastanza pieno?"):
+    return asyncio.run(processor.handle_request(text))
+
+
+# 1. SCELTA: risposta
+
+def test_1_risposta_di_testo(tmp_path):
+    adapter, client = FakeAdapter(risponde("Ciao")), FakeClient()
+    assert chiedi(prepara(tmp_path, adapter, client)) == "Ciao"
+    assert client.calls == []
+
+
+def test_1_ricorda_la_conversazione(tmp_path):
+    adapter = FakeAdapter(risponde("Bianco o Blu?"), risponde("Va bene"))
+    processor = prepara(tmp_path, adapter, FakeClient())
+    chiedi(processor, "500 metri di Marmo")
+    chiedi(processor, "Bianco")
+    assert [message.role for message in adapter.received[1]] == ["user", "assistant", "user"]
+
+
+# 2. STATO: esecuzione dei tool
+
+def test_2_un_tool(tmp_path):
+    adapter, client = FakeAdapter(chiede(RIEMPIMENTO), risponde("Sì, è pieno")), FakeClient()
+    assert chiedi(prepara(tmp_path, adapter, client)) == "Sì, è pieno"
+    assert client.calls == [("calcola_riempimento", {})]
+    risultato = adapter.received[1][-1]         # l'ultimo messaggio visto al secondo giro
+    assert (risultato.role, risultato.text, risultato.tool_call_id) == ("tool", "13 turni su 10", "call_1")
+
+
+def test_2_due_tool_insieme(tmp_path):
+    adapter, client = FakeAdapter(chiede(RIEMPIMENTO, PROGRAMMA), risponde("Fatto")), FakeClient()
+    assert chiedi(prepara(tmp_path, adapter, client)) == "Fatto"
+    assert [message.tool_call_id for message in adapter.received[1][-2:]] == ["call_1", "call_2"]
+
+
+# 3. STATO: arresto del ciclo
+
+def test_3_modello_non_raggiungibile(tmp_path):
+    adapter = FakeAdapter(ModelError("Il modello non è raggiungibile"))
+    assert "non è raggiungibile" in chiedi(prepara(tmp_path, adapter, FakeClient()))
+
+
+def test_3_tool_fallito(tmp_path):
+    client = FakeClient(ToolExecutionError("Nessuno scenario in vigore"))
+    assert "Nessuno scenario in vigore" in chiedi(prepara(tmp_path, FakeAdapter(chiede(RIEMPIMENTO)), client))
+
+
+# 4. SCELTA: controllo. La prima chiamata è giusta, ma non deve partire nemmeno quella
+
+def test_4_tool_non_disponibile(tmp_path):
+    client = FakeClient()
+    messaggio = chiedi(prepara(tmp_path, FakeAdapter(chiede(RIEMPIMENTO, INESISTENTE)), client))
+    assert "leggi_meteo" in messaggio
+    assert client.calls == []
+
+
+def test_4_parametri_errati(tmp_path):
+    client = FakeClient()
+    messaggio = chiedi(prepara(tmp_path, FakeAdapter(chiede(PROGRAMMA, JSON_ROTTO)), client))
+    assert "calcola_riempimento" in messaggio
+    assert client.calls == []
+
+
+def test_4_limite_di_iterazioni(tmp_path):
+    adapter, client = FakeAdapter(chiede(RIEMPIMENTO), chiede(PROGRAMMA), risponde("Troppo tardi")), FakeClient()
+    messaggio = chiedi(prepara(tmp_path, adapter, client, max_iterations=2))
+    assert messaggio and messaggio != "Troppo tardi"
+    assert len(adapter.received) == 2           # due chiamate al modello
+    assert len(client.calls) == 1               # il secondo tool non parte

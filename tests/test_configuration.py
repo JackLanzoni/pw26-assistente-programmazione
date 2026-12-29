@@ -9,7 +9,6 @@ def test_file_del_repository():
     configuration = load_configuration()
     assert configuration.backend == "ollama"
     assert configuration.is_tool_enabled("calcola_riempimento")
-    assert not configuration.is_tool_enabled("tool_inesistente")
 
 
 def test_file_mancante(tmp_path):
@@ -34,3 +33,16 @@ def test_valore_non_valido(tmp_path, voce, valore):
     file.write_text(json.dumps(valori), encoding="utf-8")
     with pytest.raises(ConfigurationError, match=voce):
         load_configuration(file)
+
+
+def test_tool_uguali_a_quelli_del_server():
+    load_configuration().check_tools(["leggi_programma", "calcola_riempimento"])
+
+
+@pytest.mark.parametrize("offerti, nome", [
+    (["leggi_programma", "calcola_riempimento", "calcola_data"], "calcola_data"),    # manca in configurazione
+    (["leggi_programma"], "calcola_riempimento"),                                    # il server non lo offre
+])
+def test_tool_diversi_da_quelli_del_server(offerti, nome):
+    with pytest.raises(ConfigurationError, match=nome):
+        load_configuration().check_tools(offerti)

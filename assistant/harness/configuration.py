@@ -24,9 +24,20 @@ class Configuration:
     timeout_seconds: int
     tools: dict[str, bool]
 
+
     def is_tool_enabled(self, name: str) -> bool:
-        """Un tool che non compare nella configurazione è spento."""
-        return self.tools.get(name, False)
+        """Dice se il tool è acceso. Il nome deve esistere: lo garantisce check_tools."""
+        return self.tools[name]
+
+
+    def check_tools(self, offered: list[str]) -> None:
+        """Controlla che la configurazione elenchi gli stessi tool offerti dal server."""
+        missing = set(offered) - self.tools.keys()
+        unknown = self.tools.keys() - set(offered)
+        if missing:
+            raise ConfigurationError(f"Tool del server assenti dalla configurazione: {', '.join(sorted(missing))}")
+        if unknown:
+            raise ConfigurationError(f"Tool in configurazione che il server non offre: {', '.join(sorted(unknown))}")
 
 
 def load_configuration(path: Path = CONFIG_PATH) -> Configuration:
