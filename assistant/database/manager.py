@@ -116,7 +116,8 @@ def get_articoli_by_name(parole: list[str]) -> list[dict]:
     Restutuisce gli articoli il cui nome corrisponde al testo passato come parametro; se gli articoli sono più 
     d'uno o nessuno, il modello chiede chiarimenti al Supervisore.
     
-    Ritorna una lista di dizionari con le chiavi "codice_articolo", "nome_serie", "nome_colore", "formato".
+    Ritorna una lista di dizionari con le chiavi "codice_articolo", "nome_serie", "nome_colore", 
+    "lunghezza_mm", "larghezza_mm".
     """
     with _connect() as connection:
         return connection.execute(
@@ -139,8 +140,8 @@ def get_articolo(codice: str) -> dict | None:
     """
     Restituisce la situazione giacenza di un articolo.
     
-    Ritorna un dizionario con i seguenti campi: "codice_articolo", "nome_serie", "nome_colore", "formato", 
-    "giacenza_mq", "giacenza_minima_mq", "ordini"
+    Ritorna un dizionario con i seguenti campi: "codice_articolo", "nome_serie", "nome_colore",
+     "lunghezza_mm", "larghezza_mm", "giacenza_mq", "giacenza_minima_mq", "ordini"
     """
     with _connect() as connection:
             return connection.execute(
@@ -158,3 +159,22 @@ def get_articolo(codice: str) -> dict | None:
                 """,
                 (codice,)
             ).fetchone()
+
+def get_formato(codice: str) -> dict | None:
+    """
+    Restituisce i parametri di un formato dato il codice dell'articolo di quel formato
+    
+    Ritorna un dizionario con i seguenti campi: "lunghezza_mm", "larghezza_mm", "pezzi_min"
+    """
+    with _connect() as connection:
+        return connection.execute(
+            """
+            SELECT f.larghezza_mm, f.lunghezza_mm, f.pezzi_min
+            FROM articolo a 
+            JOIN pressa_scheda ps ON ps.codice_identificativo = a.scheda_pressa
+            JOIN tampone t ON t.codice_identificativo = ps.tampone
+            JOIN formato f ON f.codice_identificativo = t.formato
+            WHERE a.codice_identificativo = %s
+            """,
+            (codice,)
+        ).fetchone()

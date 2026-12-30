@@ -61,3 +61,30 @@ def test_4_articolo_con_i_suoi_ordini():
 def test_4_codice_inesistente():
     with pytest.raises(ValueError, match="ART-999"):
         function.leggi_articolo("ART-999")
+
+# 5. manager.get_formato
+@pytest.mark.parametrize("codice, expected", [
+    ("ART-001", {"larghezza_mm": 200, "lunghezza_mm": 500, "pezzi_min": 20}),
+    ("ART-005", {"larghezza_mm": 500, "lunghezza_mm": 500, "pezzi_min": 20}),
+])
+def test_5_get_formato(codice, expected):
+    assert manager.get_formato(codice) == expected
+
+# 6. function.calcola_mq_minuto
+@pytest.mark.parametrize("formato, expected", [
+    ({"larghezza_mm": 200, "lunghezza_mm": 500, "pezzi_min": 20}, 2),
+    ({"larghezza_mm": 500, "lunghezza_mm": 500, "pezzi_min": 20}, 5),
+])
+def test_6_calcola_mq_minuto(formato, expected):
+    assert function.calcola_mq_minuto(
+        formato['larghezza_mm'], 
+        formato['lunghezza_mm'], 
+        formato['pezzi_min']) == expected
+
+# 7. function.calcola_lotto_minimo
+@pytest.mark.parametrize("formato, scenario, expected", [
+    ({"larghezza_mm": 200, "lunghezza_mm": 500, "pezzi_min": 20}, {"produzione_lotto_minimo_minuti":360}, 720),
+    ({"larghezza_mm": 500, "lunghezza_mm": 500, "pezzi_min": 20}, {"produzione_lotto_minimo_minuti":360}, 1800),
+])
+def test_7_calcola_lotto_minimo(formato, scenario, expected):
+    assert function.calcola_lotto_minimo(formato, scenario) == expected

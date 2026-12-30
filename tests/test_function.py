@@ -100,3 +100,16 @@ def test_leggi_programma():
     assert len(lista) == 10
     assert [ordine["congelato"] for ordine in lista] == [True] * 4 + [False] * 6
     assert lista[9]['data_prevista'] == datetime(2027, 1, 5, 3, 5, tzinfo=ROMA)
+
+@pytest.mark.parametrize("congelato", [True, False])
+def test_trova_rotazioni(monkeypatch, congelato):
+    programma = [
+        {"codice_ordine": "ORD-004", "codice_articolo": "ART-004", "tipo_ordine": "LOTTO",
+         "data_limite": date(2027, 1, 17), "posizione_programma": 1, "quantita_mq": 1500, "congelato": True},
+        {"codice_ordine": "ORD-010", "codice_articolo": "ART-004", "tipo_ordine": "ROTAZIONE",
+         "data_limite": None, "posizione_programma": 2, "quantita_mq": 800, "congelato": congelato},
+    ]
+    monkeypatch.setattr(function, "leggi_programma", lambda: programma)
+    rotazione = function.trova_rotazioni("ART-004")
+    assert (rotazione["codice_ordine"], rotazione["quantita_mq"], rotazione["congelato"]) == ("ORD-010", 800, congelato)
+    assert function.trova_rotazioni("ART-001") is None

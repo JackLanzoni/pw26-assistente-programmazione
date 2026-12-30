@@ -7,6 +7,7 @@ import math
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 from assistant.database import manager
+from decimal import Decimal
 CARATTERISTICHE = {
     "PRESSA": ("formato", "tampone", "terra"),
     "SMALTERIA": ("formato", "tipo_engobbio", "tipo_smalto",
@@ -17,11 +18,7 @@ GIORNI = ("Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato",
 
 def calcola_durata_produzione(ordine: dict) -> int:
     """Restituisce i minuti di produzione di un ordine, senza i cambi."""
-    mq_minuto: float = (
-        ordine['larghezza_mm'] * 
-        ordine['lunghezza_mm'] *
-        float(ordine['pezzi_min']) 
-        ) / 1000000
+    mq_minuto = calcola_mq_minuto(ordine['larghezza_mm'], ordine['lunghezza_mm'], ordine['pezzi_min'])
     durata_produzione: float = ordine['mq_da_produrre'] / mq_minuto
     return math.ceil(durata_produzione)
 
@@ -176,7 +173,8 @@ def leggi_programma(partenza: date = None) -> list[dict]:
             'codice_articolo': ordine['codice_articolo'], 
             'nome_serie': ordine['nome_serie'], 
             'nome_colore': ordine['nome_colore'], 
-            'formato': ordine['formato'],
+            'larghezza_mm': ordine['larghezza_mm'], 
+            'lunghezza_mm': ordine['lunghezza_mm'],
             'data_prevista': ordine['data_prevista'], 
             'ritardo': ordine['ritardo'], 
             'congelato': ordine['congelato']
@@ -208,3 +206,43 @@ def leggi_articolo(codice_articolo: str) -> dict:
             the_dict['quantita_mq'] = ordine['mq_da_produrre']
             articolo['ordini'].append(the_dict)
     return articolo
+
+def calcola_mq_minuto(larghezza: int, lunghezza: int, pezzi_min: Decimal) -> float:
+    """Restituisce i mq prodotti al minuto per un dato formato"""
+    return (larghezza * lunghezza * float(pezzi_min)) / 1000000
+
+def calcola_lotto_minimo(formato: dict, scenario: dict) -> int:
+    """Restituisce il lotto minimo di produzione di un formato per un dato scenario"""
+    return math.ceil(
+        calcola_mq_minuto(
+            formato['larghezza_mm'], 
+            formato['lunghezza_mm'], 
+            formato['pezzi_min']
+        ) * scenario['produzione_lotto_minimo_minuti'])
+
+def trova_ordine(codice_articolo: str, tipo_ordine: str) -> list[dict]:
+    """Restituisce la lista degli ordini divisa per tipo di un articolo se è in programma"""
+    lista_ordini = leggi_programma()
+    ordini = []
+    for ordine in lista_ordini:
+        if ordine['codice_articolo'] == codice_articolo and ordine['tipo_ordine'] == tipo_ordine:
+            the_dict = {}
+            the_dict['codice_ordine'] = ordine['codice_ordine']
+            the_dict['tipo_ordine'] = ordine['tipo_ordine']
+            the_dict['data_limite'] = ordine['data_limite']
+            the_dict['posizione_programma'] = ordine['posizione_programma']
+            the_dict['quantita_mq'] = ordine['quantita_mq']
+            the_dict['congelato'] = ordine['congelato']
+            ordini.append(the_dict) 
+    return ordini
+
+def trova_rotazioni(codice_articolo:str) -> dict | None:
+    """Restituisce la rotazione di un articolo"""
+    rotazioni = trova_ordine(codice_articolo, "ROTAZIONE")
+    if len(rotazioni) == 0:
+        return None
+    return rotazioni[0]
+
+def trova_lotti(codice_articolo: str) -> list[dict]:
+    """Restituisce la lista degi lotti di un articolo"""
+    return trova_ordine(codice_articolo, "LOTTO")
