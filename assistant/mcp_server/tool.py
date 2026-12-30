@@ -6,7 +6,7 @@ Non conosce: l'applicazione, l'harness, il database, il modello
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
-
+from datetime import date
 from assistant.mcp_server import function
 
 server = MCPServer("pw26")
@@ -45,6 +45,15 @@ def leggi_articolo(codice_articolo: str) -> dict:
     """Legge giacenza, giacenza minima e ordini a programma di un articolo, in metri quadri. Il codice si ottiene con cerca_articoli_per_nome."""
     try:
         return function.leggi_articolo(codice_articolo)
+    except ValueError as errore:
+        raise ToolError(str(errore)) from errore
+
+
+@server.tool(annotations=SOLA_LETTURA)
+def calcola_produzione_articolo(codice_articolo: str, quantita_mq: int, data_limite: date) -> dict:
+    """Calcola come coprire una richiesta di materiale: con la giacenza oppure con un LOTTO nuovo, e se la ROTAZIONE va programmata o cambiata. Usalo per ogni richiesta di materiale con una quantità, anche quando la giacenza sembra sufficiente: non fare il conto da solo. La data limite è nel formato AAAA-MM-GG: se il Supervisore non l'ha detta, chiedila e non sceglierla tu. Il codice si ottiene con cerca_articoli_per_nome. Non modifica i dati e non registra la richiesta: riferisci il campo azione come cosa da fare, non come cosa fatta."""
+    try:
+        return function.calcola_produzione_articolo(codice_articolo, quantita_mq, data_limite)
     except ValueError as errore:
         raise ToolError(str(errore)) from errore
 

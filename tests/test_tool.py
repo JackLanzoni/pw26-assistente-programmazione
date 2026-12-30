@@ -1,7 +1,7 @@
 """Prova i tool passando dal server MCP vero, come fa l'harness. Serve la base dati accesa."""
 import asyncio
 import json
-
+from datetime import date, timedelta
 import pytest
 
 from assistant.harness.client import McpClient, ToolExecutionError
@@ -54,3 +54,21 @@ def test_leggi_programma():
 
 def test_calcola_riempimento():
     assert chiama("calcola_riempimento", {})["riempimento_raggiunto"] is True
+
+def test_calcola_produzione_articolo():
+    domani = str(date.today() + timedelta(days=1))
+    risultato = chiama("calcola_produzione_articolo",
+                       {"codice_articolo": "ART-004", "quantita_mq": 1000, "data_limite": domani})
+    assert [(ordine["tipo_ordine"], ordine["quantita_mq"], ordine["data_limite"]) for ordine in risultato["ordini"]] == [
+        ("LOTTO", 1000, domani), ("ROTAZIONE", 1400, None)]
+    assert "va programmato un LOTTO di 1000 mq" in risultato["azione"]
+
+
+@pytest.mark.parametrize("data_limite, messaggio", [
+    ("20/01/2027", "data_limite"),
+    ("2026-01-20", "La data limite è passata"),
+])
+def test_calcola_produzione_articolo_data_errata(data_limite, messaggio):
+    with pytest.raises(ToolExecutionError, match=messaggio):
+        chiama("calcola_produzione_articolo",
+               {"codice_articolo": "ART-002", "quantita_mq": 500, "data_limite": data_limite})
