@@ -123,7 +123,7 @@ def get_articoli_by_name(parole: list[str]) -> list[dict]:
             """
             SELECT  a.codice_identificativo AS codice_articolo, 
                     a.nome_serie, a.nome_colore, 
-                    f.larghezza_mm / 10 || 'x' || f.lunghezza_mm / 10 AS formato
+                    f.larghezza_mm, f.lunghezza_mm
             FROM articolo a 
             JOIN pressa_scheda ps ON ps.codice_identificativo = a.scheda_pressa
             JOIN tampone t ON t.codice_identificativo = ps.tampone
@@ -139,15 +139,15 @@ def get_articolo(codice: str) -> dict | None:
     """
     Restituisce la situazione giacenza di un articolo.
     
-    Ritorna un dizionario con  "codice_articolo", "nome_serie", "nome_colore", "formato", "giacenza_mq", 
-    "giacenza_minima_mq", "ordini"
+    Ritorna un dizionario con i seguenti campi: "codice_articolo", "nome_serie", "nome_colore", "formato", 
+    "giacenza_mq", "giacenza_minima_mq", "ordini"
     """
     with _connect() as connection:
             return connection.execute(
                 """
                 SELECT  a.codice_identificativo AS codice_articolo,
                         a.nome_serie, a.nome_colore, 
-                        f.larghezza_mm / 10 || 'x' || f.lunghezza_mm / 10 AS formato, 
+                        f.larghezza_mm, f.lunghezza_mm, 
                         m.giacenza_mq, m.giacenza_minima_mq
                 FROM articolo a 
                 JOIN pressa_scheda ps ON ps.codice_identificativo = a.scheda_pressa

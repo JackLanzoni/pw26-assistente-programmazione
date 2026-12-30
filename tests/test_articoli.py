@@ -9,7 +9,7 @@ from assistant.mcp_server import function
 
 def test_1_campi_di_un_articolo():
     assert manager.get_articoli_by_name(["travertino", "giallo"]) == [
-        {"codice_articolo": "ART-001", "nome_serie": "Travertino", "nome_colore": "Giallo", "formato": "20x50"},
+        {"codice_articolo": "ART-001", "nome_serie": "Travertino", "nome_colore": "Giallo", "larghezza_mm": 200, "lunghezza_mm": 500},
     ]
 
 
@@ -40,7 +40,7 @@ def test_2_testo_vuoto(testo):
 
 def test_3_articolo_con_la_giacenza():
     articolo = manager.get_articolo("ART-004")
-    assert (articolo["nome_serie"], articolo["nome_colore"], articolo["formato"]) == ("Marmo", "Blu", "20x50")
+    assert (articolo["nome_serie"], articolo["nome_colore"], articolo["larghezza_mm"], articolo["lunghezza_mm"]) == ("Marmo", "Blu", 200, 500)
     assert (articolo["giacenza_mq"], articolo["giacenza_minima_mq"]) == (200, 1000)
 
 
