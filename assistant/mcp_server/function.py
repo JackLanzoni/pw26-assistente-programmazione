@@ -366,6 +366,40 @@ def ordini_da_lotto(quantita_mq, data_limite, articolo, scenario, programma) -> 
     rotazione['posizione_programma'] = trova_posizione(rotazione['codice_ordine'], sequenza)
     return [lotto, rotazione]
 
+def descrivi_azione(quantita_mq: int, copertura: dict, articolo: dict, ordini: list[dict]) -> str:
+    """
+    Spiega in due frasi come si copre la richiesta: la prima sulla giacenza, la seconda sulla ROTAZIONE. 
+    Dice che cosa va fatto, non che è stato fatto: la proposta non è ancora registrata.
+    """
+    prima = articolo['giacenza_mq']
+    residua = copertura['giacenza_mq']
+    minima = articolo['giacenza_minima_mq']
+    esistente = trova_rotazioni(articolo['codice_articolo'])
+    if copertura['sufficiente']:
+        giacenza = (f"La giacenza copre la richiesta di {quantita_mq} mq: "
+                    f"passa da {prima} a {residua} mq, con una minima di {minima} mq.")
+        manca = minima - residua
+        if manca <= 0:
+            return f"{giacenza} Non serve una ROTAZIONE."
+        if ordini:
+            quantita = ordini[0]['quantita_mq']
+            if ordini[0]['codice_ordine'] is None:
+                return f"{giacenza} Per ripristinare la minima va programmata una ROTAZIONE di {quantita} mq."
+            return f"{giacenza} Per ripristinare la minima va aumentata a {quantita} mq la ROTAZIONE a programma."
+        if esistente['quantita_mq'] >= manca:
+            return f"{giacenza} La ROTAZIONE a programma basta a ripristinare la minima."
+        return (f"{giacenza} Per ripristinare la minima servirebbe aumentare la ROTAZIONE a programma, "
+                "ma è nell'orizzonte congelato.")
+    giacenza = (f"La giacenza di {prima} mq non copre la richiesta di {quantita_mq} mq: "
+                f"va programmato un LOTTO di {ordini[0]['quantita_mq']} mq.")
+    if len(ordini) == 2:
+        return f"{giacenza} La ROTAZIONE a programma va ridotta a {ordini[1]['quantita_mq']} mq."
+    if esistente is None:
+        return f"{giacenza} Non ci sono ROTAZIONI a programma."
+    if esistente['congelato']:
+        return f"{giacenza} La ROTAZIONE a programma è nell'orizzonte congelato e resta invariata."
+    return f"{giacenza} La ROTAZIONE a programma non basta e resta invariata."
+
 def calcola_produzione_articolo(codice_articolo: str, quantita_mq: int, data_limite: date) -> dict:
     """Calcola l'inserimento in produzione di un nuovo ordine"""
     ordini = []
@@ -386,7 +420,7 @@ def calcola_produzione_articolo(codice_articolo: str, quantita_mq: int, data_lim
     else:
         ordini = ordini_da_lotto(quantita_mq, data_limite, articolo, scenario, programma)
     return {
-        'azione': '',
+        'azione': descrivi_azione(quantita_mq, copertura, articolo, ordini),
         'codice_articolo': articolo['codice_articolo'], 
         'nome_serie': articolo['nome_serie'], 
         'nome_colore': articolo['nome_colore'], 

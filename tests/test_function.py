@@ -303,4 +303,34 @@ def test_calcola_produzione_articolo_parametri_errati(codice, quantita, data_lim
 
 
 def test_calcola_produzione_articolo_scade_oggi():
-    function.calcola_produzione_articolo("ART-002", 200, date.today())      # oggi è ancora valida
+    function.calcola_produzione_articolo("ART-002", 200, date.today())
+    
+@pytest.mark.parametrize("quantita, esistente, giacenza, rotazione", [
+    (300, None, "passa da 1300 a 1000 mq", "Non serve una ROTAZIONE."),                       
+    (500, crea_rotazione(2400), "passa da 1300 a 800 mq", "basta a ripristinare la minima."),  
+    (500, crea_rotazione(2400, True), "copre", "basta a ripristinare la minima."),            
+    (1200, crea_rotazione(800), "copre", "va aumentata a 900 mq la ROTAZIONE a programma."),  
+    (500, None, "copre", "va programmata una ROTAZIONE di 720 mq."),                          
+    (1200, crea_rotazione(800, True), "copre", "ma è nell'orizzonte congelato."),             
+    (1500, crea_rotazione(2400), "un LOTTO di 1500 mq", "va ridotta a 900 mq."),              
+    (1500, None, "un LOTTO di 1500 mq", "Non ci sono ROTAZIONI a programma."),                
+    (1500, crea_rotazione(800), "non copre", "non basta e resta invariata."),                 
+    (1500, crea_rotazione(2400, True), "non copre", "è nell'orizzonte congelato e resta invariata."),  
+])
+def test_descrivi_azione(monkeypatch, quantita, esistente, giacenza, rotazione):
+    monkeypatch.setattr(function, "trova_rotazioni", lambda _: esistente and esistente.copy())
+    programma = [] if esistente is None else [esistente]
+    copertura = function.copri_con_giacenza(quantita, ARTICOLO)
+    if copertura["sufficiente"]:
+        ordini = function.ordini_da_giacenza(copertura["giacenza_mq"], ARTICOLO, SCENARIO, programma)
+    else:
+        ordini = function.ordini_da_lotto(quantita, DOMANI, ARTICOLO, SCENARIO, programma)
+    azione = function.descrivi_azione(quantita, copertura, ARTICOLO, ordini)
+    assert giacenza in azione
+    assert azione.endswith(rotazione)
+
+def test_calcola_produzione_articolo_azione():
+    risultato = function.calcola_produzione_articolo("ART-004", 1000, DOMANI)
+    assert risultato["azione"] == (
+        "La giacenza di 200 mq non copre la richiesta di 1000 mq: va programmato un LOTTO di 1000 mq. "
+        "La ROTAZIONE a programma va ridotta a 1400 mq.")
