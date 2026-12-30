@@ -346,6 +346,26 @@ def ordini_da_giacenza(giacenza_mq: int, articolo: dict, scenario: dict, program
         rotazione['posizione_programma'] = len(programma) + 1
     return [rotazione]
 
+def trova_posizione(codice_ordine: str | None, programma: list[dict]) -> int:
+    """Restituisce la posizione a programma di un ordine. codice_ordine è None per un ordine nuovo."""
+    for ordine in programma:
+        if ordine['codice_ordine'] == codice_ordine:
+            return ordine['posizione_programma']
+    raise ValueError(f"L'ordine {codice_ordine} non è a programma")
+ 
+def ordini_da_lotto(quantita_mq, data_limite, articolo, scenario, programma) -> list[dict]:
+    """Restituisce gli ordini da inserire o modificare quando la giacenza non copre la richiesta."""
+    lotto = crea_ordine(articolo['codice_articolo'], 'LOTTO', 
+                        max(quantita_mq, calcola_lotto_minimo(articolo, scenario)),
+                        data_limite)
+    rotazione = riduci_rotazione(lotto, articolo, scenario)
+    sequenza = inserisci_lotto(lotto, programma)
+    lotto['posizione_programma'] = trova_posizione(None, sequenza)
+    if rotazione is None:
+        return [lotto]
+    rotazione['posizione_programma'] = trova_posizione(rotazione['codice_ordine'], sequenza)
+    return [lotto, rotazione]
+
 def calcola_produzione_articolo(codice_articolo: str, quantita_mq: int, data_limite: date) -> dict:
     """Calcola l'inserimento in produzione di un nuovo ordine"""
     ordini = []
@@ -364,5 +384,14 @@ def calcola_produzione_articolo(codice_articolo: str, quantita_mq: int, data_lim
                                          scenario,
                                          programma)
     else:
-        ordini = [crea_ordine(codice_articolo, 'LOTTO', quantita_mq, data_limite)]
-    return ordini
+        ordini = ordini_da_lotto(quantita_mq, data_limite, articolo, scenario, programma)
+    return {
+        'azione': '',
+        'codice_articolo': articolo['codice_articolo'], 
+        'nome_serie': articolo['nome_serie'], 
+        'nome_colore': articolo['nome_colore'], 
+        'larghezza_mm': articolo['larghezza_mm'], 
+        'lunghezza_mm': articolo['lunghezza_mm'],
+        'giacenza_mq': copertura['giacenza_mq'],
+        'ordini': ordini
+    }

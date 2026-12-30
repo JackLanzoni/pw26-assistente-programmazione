@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -246,3 +246,61 @@ def test_ordini_da_giacenza(monkeypatch, giacenza, esistente, attesa):
     programma = [{}] * 10      # conta solo la lunghezza
     ordini = function.ordini_da_giacenza(giacenza, ARTICOLO, SCENARIO, programma)
     assert [riassumi(ordine) for ordine in ordini] == attesa
+
+@pytest.mark.parametrize("quantita, esistente, attesa", [
+    (1500, None, [(None, 10, 1500)]),                                          # nessuna ROTAZIONE
+    (500, None, [(None, 10, 720)]),                                            # vale il lotto minimo
+    (1000, crea_rotazione(2400), [(None, 10, 1000), ("ORD-010", 11, 1400)]),   # caso 6: ridotta e spostata
+    (1500, crea_rotazione(800), [(None, 10, 1500)]),                           # caso 7: non basta, invariata
+    (1000, crea_rotazione(2400, True), [(None, 11, 1000)]),                    # congelata: il LOTTO va dopo
+])
+def test_ordini_da_lotto(monkeypatch, quantita, esistente, attesa):
+    monkeypatch.setattr(function, "trova_rotazioni", lambda _: esistente)
+    programma = [{"codice_ordine": f"ORD-00{posizione}", "tipo_ordine": "LOTTO", "congelato": True,
+                  "posizione_programma": posizione} for posizione in range(1, 10)]
+    if esistente is not None:
+        programma.append(esistente.copy())
+    ordini = function.ordini_da_lotto(quantita, date(2027, 1, 20), ARTICOLO, SCENARIO, programma)
+    assert [riassumi(ordine) for ordine in ordini] == attesa
+    assert (ordini[0]["tipo_ordine"], ordini[0]["data_limite"]) == ("LOTTO", date(2027, 1, 20))
+
+
+def test_trova_posizione_ordine_assente():
+    with pytest.raises(ValueError, match="ORD-999"):
+        function.trova_posizione("ORD-999", [])
+
+
+DOMANI = date.today() + timedelta(days=1)
+
+
+@pytest.mark.parametrize("codice, quantita, giacenza, attesa", [
+    ("ART-002", 200, 1100, []),
+    ("ART-002", 500, 800, [(None, 11, 720)]),
+    ("ART-004", 1000, 200, [(None, 10, 1000), ("ORD-010", 11, 1400)]),
+    ("ART-001", 1500, 1000, [(None, 10, 1500)]),
+])
+def test_calcola_produzione_articolo(codice, quantita, giacenza, attesa):
+    risultato = function.calcola_produzione_articolo(codice, quantita, DOMANI)
+    assert (risultato["codice_articolo"], risultato["giacenza_mq"]) == (codice, giacenza)
+    assert [riassumi(ordine) for ordine in risultato["ordini"]] == attesa
+
+
+def test_calcola_produzione_articolo_campi():
+    risultato = function.calcola_produzione_articolo("ART-002", 200, DOMANI)
+    assert set(risultato) == {"azione", "codice_articolo", "nome_serie", "nome_colore",
+                              "larghezza_mm", "lunghezza_mm", "giacenza_mq", "ordini"}
+
+
+@pytest.mark.parametrize("codice, quantita, data_limite, messaggio", [
+    ("ART-999", 500, DOMANI, "ART-999"),
+    ("ART-002", 0, DOMANI, "quantità"),
+    ("ART-002", -5, DOMANI, "quantità"),
+    ("ART-002", 500, date.today() - timedelta(days=1), "data limite"),
+])
+def test_calcola_produzione_articolo_parametri_errati(codice, quantita, data_limite, messaggio):
+    with pytest.raises(ValueError, match=messaggio):
+        function.calcola_produzione_articolo(codice, quantita, data_limite)
+
+
+def test_calcola_produzione_articolo_scade_oggi():
+    function.calcola_produzione_articolo("ART-002", 200, date.today())      # oggi è ancora valida
