@@ -233,3 +233,16 @@ def test_inserisci_lotto(prima, dopo):
     # il programma di partenza non deve cambiare
     assert [ordine["codice_ordine"] for ordine in programma] == prima
     assert [ordine["posizione_programma"] for ordine in programma] == list(range(1, len(prima) + 1))
+
+@pytest.mark.parametrize("giacenza, esistente, attesa", [
+    (1000, None, []),                                        # uguale alla minima: niente da fare
+    (800, None, [(None, 11, 720)]),                          # nuova: in fondo al programma
+    (100, crea_rotazione(800), [("ORD-010", 10, 900)]),      # aumentata: stesso ordine, stessa posizione
+    (100, crea_rotazione(2400), []),                         # quella a programma basta
+    (100, crea_rotazione(800, True), []),                    # congelata: non si tocca
+])
+def test_ordini_da_giacenza(monkeypatch, giacenza, esistente, attesa):
+    monkeypatch.setattr(function, "trova_rotazioni", lambda _: esistente)
+    programma = [{}] * 10      # conta solo la lunghezza
+    ordini = function.ordini_da_giacenza(giacenza, ARTICOLO, SCENARIO, programma)
+    assert [riassumi(ordine) for ordine in ordini] == attesa

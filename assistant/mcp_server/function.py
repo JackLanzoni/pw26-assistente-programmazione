@@ -336,3 +336,33 @@ def inserisci_lotto(nuovo: dict, programma: list[dict]) -> list[dict]:
     for posizione, ordine in enumerate(programma_aggiornato, start=1):
         ordine['posizione_programma'] = posizione
     return programma_aggiornato
+
+def ordini_da_giacenza(giacenza_mq: int, articolo: dict, scenario: dict, programma: list[dict]) -> list[dict]:
+    """Restituisce gli ordini da inserire o modificare quando la giacenza copre la richiesta."""
+    rotazione = accorpa_rotazione(ripristina_minima(giacenza_mq, articolo, scenario), articolo)
+    if rotazione is None:
+        return []
+    if rotazione['posizione_programma'] is None:
+        rotazione['posizione_programma'] = len(programma) + 1
+    return [rotazione]
+
+def calcola_produzione_articolo(codice_articolo: str, quantita_mq: int, data_limite: date) -> dict:
+    """Calcola l'inserimento in produzione di un nuovo ordine"""
+    ordini = []
+    articolo = leggi_articolo(codice_articolo)
+    if quantita_mq is None or quantita_mq <= 0:
+        raise ValueError("Non si può passare una quantità nulla o uguale o inferiore a 0")
+    if data_limite < date.today():
+        raise ValueError("La data limite è passata")
+    scenario = manager.get_scenario()
+    programma = leggi_programma()
+    articolo |= manager.get_formato(codice_articolo)
+    copertura = copri_con_giacenza(quantita_mq, articolo)
+    if copertura['sufficiente']:
+        ordini = ordini_da_giacenza(copertura['giacenza_mq'],
+                                         articolo,
+                                         scenario,
+                                         programma)
+    else:
+        ordini = [crea_ordine(codice_articolo, 'LOTTO', quantita_mq, data_limite)]
+    return ordini
