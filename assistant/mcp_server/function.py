@@ -324,4 +324,15 @@ def riduci_rotazione(nuovo: dict, articolo: dict, scenario: dict) -> dict | None
                        esistente['quantita_mq'],
                        codice_ordine=esistente['codice_ordine'],
                        posizione_programma=esistente['posizione_programma'])
-    
+
+def inserisci_lotto(nuovo: dict, programma: list[dict]) -> list[dict]:
+    """Inserisce il nuovo lotto in fondo al programma"""
+    programma_aggiornato = [ordine.copy() for ordine in programma]
+    indice = len(programma_aggiornato)
+    while (indice > 0 and programma_aggiornato[indice - 1]['tipo_ordine'] == 'ROTAZIONE'
+           and not programma_aggiornato[indice - 1]['congelato']):
+        indice = indice - 1
+    programma_aggiornato.insert(indice, nuovo.copy())
+    for posizione, ordine in enumerate(programma_aggiornato, start=1):
+        ordine['posizione_programma'] = posizione
+    return programma_aggiornato

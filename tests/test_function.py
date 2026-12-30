@@ -210,3 +210,26 @@ def test_riduci_rotazione_senza_lotto(monkeypatch):
     monkeypatch.setattr(function, "trova_rotazioni", lambda _: crea_rotazione(2400))
     with pytest.raises(ValueError):
         function.riduci_rotazione(None, ARTICOLO, SCENARIO)
+
+
+@pytest.mark.parametrize("prima, dopo", [
+    ([], ["nuovo"]),
+    (["L1", "L2", "R1"], ["L1", "L2", "nuovo", "R1"]),
+    (["L1", "R1", "L2", "R2"], ["L1", "R1", "L2", "nuovo", "R2"]),   # quella in mezzo resta
+    (["L1", "R1", "R2"], ["L1", "nuovo", "R1", "R2"]),               # ne scavalca due
+    (["L1*", "R1*"], ["L1*", "R1*", "nuovo"]),                       # * = congelato
+    (["L1*", "R1*", "R2"], ["L1*", "R1*", "nuovo", "R2"]),
+    (["R1"], ["nuovo", "R1"]),
+])
+def test_inserisci_lotto(prima, dopo):
+    programma = [{"codice_ordine": codice, "posizione_programma": posizione,
+                  "tipo_ordine": "ROTAZIONE" if codice.startswith("R") else "LOTTO",
+                  "congelato": codice.endswith("*")}
+                 for posizione, codice in enumerate(prima, start=1)]
+    nuovo = function.crea_ordine("ART-002", "LOTTO", 1500, date(2027, 1, 20), codice_ordine="nuovo")
+    risultato = function.inserisci_lotto(nuovo, programma)
+    assert [ordine["codice_ordine"] for ordine in risultato] == dopo
+    assert [ordine["posizione_programma"] for ordine in risultato] == list(range(1, len(dopo) + 1))
+    # il programma di partenza non deve cambiare
+    assert [ordine["codice_ordine"] for ordine in programma] == prima
+    assert [ordine["posizione_programma"] for ordine in programma] == list(range(1, len(prima) + 1))
