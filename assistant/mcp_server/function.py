@@ -18,7 +18,7 @@ GIORNI = ("Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato",
 
 def calcola_durata_produzione(ordine: dict) -> int:
     """Restituisce i minuti di produzione di un ordine, senza i cambi."""
-    mq_minuto = calcola_mq_minuto(ordine['larghezza_mm'], ordine['lunghezza_mm'], ordine['pezzi_min'])
+    mq_minuto = calcola_mq_minuto(ordine)
     durata_produzione: float = ordine['mq_da_produrre'] / mq_minuto
     return math.ceil(durata_produzione)
 
@@ -207,18 +207,20 @@ def leggi_articolo(codice_articolo: str) -> dict:
             articolo['ordini'].append(the_dict)
     return articolo
 
-def calcola_mq_minuto(larghezza: int, lunghezza: int, pezzi_min: Decimal) -> float:
+def calcola_formato(larghezza: int, lunghezza: int, pezzi_min: Decimal) -> dict:
+    """Restituisce un dizionario col formato"""
+    return {'larghezza_mm': larghezza, 
+            'lunghezza_mm': lunghezza, 
+            'pezzi_min': pezzi_min}
+    
+def calcola_mq_minuto(formato: dict) -> float:
     """Restituisce i mq prodotti al minuto per un dato formato"""
-    return (larghezza * lunghezza * float(pezzi_min)) / 1000000
+    return (formato['larghezza_mm'] * formato['lunghezza_mm'] * float(formato['pezzi_min'])) / 1000000
 
 def calcola_lotto_minimo(formato: dict, scenario: dict) -> int:
     """Restituisce il lotto minimo di produzione di un formato per un dato scenario"""
     return math.ceil(
-        calcola_mq_minuto(
-            formato['larghezza_mm'], 
-            formato['lunghezza_mm'], 
-            formato['pezzi_min']
-        ) * scenario['produzione_lotto_minimo_minuti'])
+        calcola_mq_minuto(formato) * scenario['produzione_lotto_minimo_minuti'])
 
 def trova_ordine(codice_articolo: str, tipo_ordine: str) -> list[dict]:
     """Restituisce la lista degli ordini divisa per tipo di un articolo se è in programma"""
@@ -227,6 +229,7 @@ def trova_ordine(codice_articolo: str, tipo_ordine: str) -> list[dict]:
     for ordine in lista_ordini:
         if ordine['codice_articolo'] == codice_articolo and ordine['tipo_ordine'] == tipo_ordine:
             the_dict = {}
+            the_dict['codice_articolo'] = codice_articolo
             the_dict['codice_ordine'] = ordine['codice_ordine']
             the_dict['tipo_ordine'] = ordine['tipo_ordine']
             the_dict['data_limite'] = ordine['data_limite']
@@ -246,3 +249,79 @@ def trova_rotazioni(codice_articolo:str) -> dict | None:
 def trova_lotti(codice_articolo: str) -> list[dict]:
     """Restituisce la lista degi lotti di un articolo"""
     return trova_ordine(codice_articolo, "LOTTO")
+
+def copri_con_giacenza(quantita_mq: int, articolo: dict) -> dict:
+    """Restituisce un dizionario che dice se è possibile coprire l'ordine con la giacenza"""
+    if quantita_mq == None:
+        raise ValueError("Quantità ordine non specificata")
+    if articolo == None:
+        raise ValueError("Articolo non specificato")
+    the_dict = {'sufficiente': False, 'giacenza_mq': articolo['giacenza_mq']}
+    if articolo['giacenza_mq'] >= quantita_mq:
+        the_dict['sufficiente'] = True
+        the_dict['giacenza_mq'] -= quantita_mq
+    return the_dict
+
+def crea_ordine(codice_articolo: str, tipo_ordine: str, quantita_mq: int, data_limite: date | None = None,
+                codice_ordine: str | None = None, posizione_programma: int | None = None) -> dict:
+    """Costruisce il dizionario di un ordine da inserire a programma"""
+    if codice_articolo == None:
+        raise ValueError("Codice articolo non specificato")
+    if tipo_ordine == None:
+        raise ValueError("Tipo ordine non specificato")
+    if tipo_ordine not in ['LOTTO', 'ROTAZIONE', 'FERMO']:
+        raise ValueError(f"Tipo ordine {tipo_ordine} non valido")
+    if quantita_mq == None:
+        raise ValueError("Quantità mq non specificata")
+    return ({
+        "codice_articolo": codice_articolo,
+        "tipo_ordine": tipo_ordine,
+        "quantita_mq": quantita_mq,
+        "data_limite": data_limite,
+        "codice_ordine": codice_ordine,
+        "posizione_programma": posizione_programma
+    })
+
+def ripristina_minima(giacenza_attuale: int, articolo: dict, scenario: dict) -> dict | None:
+    """
+    Restituisce la ROTAZIONE da inserire nel programma per ripristinare la giacenza.
+    Eventuali duplicazioni saranno accorpate successivamente.
+    """
+    quantita = max((articolo['giacenza_minima_mq']-giacenza_attuale), calcola_lotto_minimo(articolo, scenario))
+    if articolo['giacenza_minima_mq'] > giacenza_attuale:
+        return crea_ordine(articolo['codice_articolo'], 'ROTAZIONE', quantita)
+
+def accorpa_rotazione(nuova: dict | None, articolo: dict) -> dict | None:
+    """Unisce la ROTAZIONE nuova a quella a programma. None se non c'è niente da cambiare."""
+    if nuova is None:
+        return None
+    esistente = trova_rotazioni(articolo['codice_articolo'])
+    if esistente is None:
+        return nuova
+    if esistente['congelato'] or esistente['quantita_mq'] >= nuova['quantita_mq']:
+        return None
+    return crea_ordine(articolo['codice_articolo'], 
+                       'ROTAZIONE', 
+                       nuova['quantita_mq'],
+                       codice_ordine=esistente['codice_ordine'],
+                       posizione_programma=esistente['posizione_programma'])
+
+def riduci_rotazione(nuovo: dict, articolo: dict, scenario: dict) -> dict | None:
+    """Riduce la rotazione già a programma dell'importo del nuovo lotto"""
+    esistente = trova_rotazioni(articolo['codice_articolo'])
+    if esistente == None:
+        return None
+    if nuovo is None:
+        raise ValueError("Non c'è un ordine")
+    if esistente['congelato']:
+        return None
+    if  esistente['quantita_mq'] < nuovo['quantita_mq']:
+        return None
+    esistente['quantita_mq'] = max(calcola_lotto_minimo(articolo, scenario),
+                                   esistente['quantita_mq'] - nuovo['quantita_mq'])
+    return crea_ordine(esistente['codice_articolo'], 
+                       esistente['tipo_ordine'],
+                       esistente['quantita_mq'],
+                       codice_ordine=esistente['codice_ordine'],
+                       posizione_programma=esistente['posizione_programma'])
+    

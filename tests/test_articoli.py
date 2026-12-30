@@ -76,10 +76,10 @@ def test_5_get_formato(codice, expected):
     ({"larghezza_mm": 500, "lunghezza_mm": 500, "pezzi_min": 20}, 5),
 ])
 def test_6_calcola_mq_minuto(formato, expected):
-    assert function.calcola_mq_minuto(
+    assert function.calcola_mq_minuto(function.calcola_formato(
         formato['larghezza_mm'], 
         formato['lunghezza_mm'], 
-        formato['pezzi_min']) == expected
+        formato['pezzi_min'])) == expected
 
 # 7. function.calcola_lotto_minimo
 @pytest.mark.parametrize("formato, scenario, expected", [

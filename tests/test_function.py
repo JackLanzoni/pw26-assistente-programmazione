@@ -113,3 +113,100 @@ def test_trova_rotazioni(monkeypatch, congelato):
     rotazione = function.trova_rotazioni("ART-004")
     assert (rotazione["codice_ordine"], rotazione["quantita_mq"], rotazione["congelato"]) == ("ORD-010", 800, congelato)
     assert function.trova_rotazioni("ART-001") is None
+    
+ARTICOLO = {"codice_articolo": "ART-002", "giacenza_mq": 1300, "giacenza_minima_mq": 1000,
+            "larghezza_mm": 200, "lunghezza_mm": 500, "pezzi_min": 20}
+SCENARIO = {"produzione_lotto_minimo_minuti": 360}
+
+
+@pytest.mark.parametrize("quantita, sufficiente, giacenza", [
+    (200, True, 1100),
+    (1300, True, 0),          # uguale: copre
+    (1500, False, 1300),      # non copre: la giacenza non cambia
+])
+def test_copri_con_giacenza(quantita, sufficiente, giacenza):
+    risultato = function.copri_con_giacenza(quantita, ARTICOLO)
+    assert (risultato["sufficiente"], risultato["giacenza_mq"]) == (sufficiente, giacenza)
+    assert ARTICOLO["giacenza_mq"] == 1300      # l'articolo di partenza non cambia
+
+
+@pytest.mark.parametrize("quantita, articolo", [(None, ARTICOLO), (200, None)])
+def test_copri_con_giacenza_parametri_mancanti(quantita, articolo):
+    with pytest.raises(ValueError):
+        function.copri_con_giacenza(quantita, articolo)
+
+
+def test_crea_ordine():
+    assert function.crea_ordine("ART-002", "ROTAZIONE", 720) == {
+        "codice_articolo": "ART-002", "tipo_ordine": "ROTAZIONE", "quantita_mq": 720,
+        "data_limite": None, "codice_ordine": None, "posizione_programma": None}
+
+
+def test_crea_ordine_tipo_non_valido():
+    with pytest.raises(ValueError, match="PIPPO"):
+        function.crea_ordine("ART-002", "PIPPO", 720)
+
+
+@pytest.mark.parametrize("residuo, quantita", [
+    (1000, None),      # uguale alla minima: niente da fare
+    (800, 720),        # mancano 200: vale il lotto minimo
+    (100, 900),        # mancano 900
+])
+def test_ripristina_minima(residuo, quantita):
+    ordine = function.ripristina_minima(residuo, ARTICOLO, SCENARIO)
+    if quantita is None:
+        assert ordine is None
+    else:
+        assert ordine == function.crea_ordine("ART-002", "ROTAZIONE", quantita)
+
+
+def crea_rotazione(quantita, congelato=False):
+    return {"codice_articolo": "ART-002", "codice_ordine": "ORD-010", "tipo_ordine": "ROTAZIONE",
+            "data_limite": None, "posizione_programma": 10, "quantita_mq": quantita, "congelato": congelato}
+
+
+def riassumi(ordine):
+    """Riduce un ordine a codice, posizione e quantità, per confrontarlo in una riga."""
+    if ordine is None:
+        return None
+    return (ordine["codice_ordine"], ordine["posizione_programma"], ordine["quantita_mq"])
+
+
+@pytest.mark.parametrize("esistente, attesa", [
+    (None, (None, None, 900)),                       # caso 4: resta la nuova
+    (crea_rotazione(800), ("ORD-010", 10, 900)),     # caso 3: aumenta, stesso ordine
+    (crea_rotazione(900), None),                     # caso 2: uguale, basta
+    (crea_rotazione(2400), None),                    # caso 2
+    (crea_rotazione(2400, True), None),              # caso 2, anche se congelata
+    (crea_rotazione(800, True), None),               # caso 5: congelata, non si tocca
+])
+def test_accorpa_rotazione(monkeypatch, esistente, attesa):
+    monkeypatch.setattr(function, "trova_rotazioni", lambda _: esistente)
+    nuova = function.crea_ordine("ART-002", "ROTAZIONE", 900)
+    assert riassumi(function.accorpa_rotazione(nuova, ARTICOLO)) == attesa
+
+
+def test_accorpa_rotazione_niente_da_ripristinare(monkeypatch):
+    monkeypatch.setattr(function, "trova_rotazioni", lambda _: crea_rotazione(800))
+    assert function.accorpa_rotazione(None, ARTICOLO) is None
+
+
+@pytest.mark.parametrize("quantita_lotto, esistente, attesa", [
+    (1000, crea_rotazione(2400), ("ORD-010", 10, 1400)),
+    (720, crea_rotazione(2400), ("ORD-010", 10, 1680)),    # richiesta di 500, LOTTO al minimo
+    (2000, crea_rotazione(2400), ("ORD-010", 10, 720)),    # resterebbero 400: lotto minimo
+    (2400, crea_rotazione(2400), ("ORD-010", 10, 720)),    # consumata tutta: lotto minimo
+    (2500, crea_rotazione(2400), None),                    # non basta: caso 7
+    (720, crea_rotazione(2400, True), None),               # congelata: caso 7
+    (1000, None, None),                                    # assente: caso 7
+])
+def test_riduci_rotazione(monkeypatch, quantita_lotto, esistente, attesa):
+    monkeypatch.setattr(function, "trova_rotazioni", lambda _: esistente)
+    lotto = function.crea_ordine("ART-002", "LOTTO", quantita_lotto, date(2027, 1, 20))
+    assert riassumi(function.riduci_rotazione(lotto, ARTICOLO, SCENARIO)) == attesa
+
+
+def test_riduci_rotazione_senza_lotto(monkeypatch):
+    monkeypatch.setattr(function, "trova_rotazioni", lambda _: crea_rotazione(2400))
+    with pytest.raises(ValueError):
+        function.riduci_rotazione(None, ARTICOLO, SCENARIO)
