@@ -365,3 +365,45 @@ def test_completa_programma():
     assert programma[9]["data_prevista"] == datetime(2027, 1, 5, 3, 5, tzinfo=ROMA)
     assert programma[9]["ritardo"] is None          # una ROTAZIONE non ha data limite
     assert programma[0]["tampone"] == "TAM-001"     # restano i dati per i cambi
+    
+@pytest.mark.parametrize("codice, quantita, data_limite, data_prevista, ritardo", [
+    ("ART-004", 1000, date(2027, 1, 2), datetime(2027, 1, 4, 15, 25, tzinfo=ROMA), 2),
+    ("ART-004", 1000, date(2027, 1, 4), datetime(2027, 1, 4, 15, 25, tzinfo=ROMA), 0),   # finisce il giorno stesso
+    ("ART-004", 500, date(2027, 1, 20), datetime(2027, 1, 4, 13, 5, tzinfo=ROMA), 0),    # vale il lotto minimo
+    ("ART-004", 720, date(2027, 1, 20), datetime(2027, 1, 4, 13, 5, tzinfo=ROMA), 0),
+    ("ART-001", 1500, date(2027, 1, 20), datetime(2027, 1, 4, 19, 35, tzinfo=ROMA), 0),
+])
+def test_calcola_data(codice, quantita, data_limite, data_prevista, ritardo):
+    assert function.calcola_data(codice, quantita, data_limite, PARTENZA) == {
+        "data_prevista": data_prevista, "ritardo": ritardo}
+
+
+def test_calcola_data_da_adesso():
+    risultato = function.calcola_data("ART-004", 1000, DOMANI)
+    assert risultato["data_prevista"] > datetime.now(ROMA)
+
+
+def test_calcola_data_articolo_inesistente():
+    with pytest.raises(ValueError, match="ART-999"):
+        function.calcola_data("ART-999", 1000, DOMANI, PARTENZA)
+
+
+@pytest.mark.parametrize("quantita, data_limite, messaggio", [
+    (None, date(2027, 1, 20), "quantità"),
+    (0, date(2027, 1, 20), "quantità"),
+    (-5, date(2027, 1, 20), "quantità"),
+    (1000, date(2026, 12, 27), "2026-12-27"),      # il messaggio dice quale data è passata
+])
+def test_calcola_data_parametri_errati(quantita, data_limite, messaggio):
+    with pytest.raises(ValueError, match=messaggio):
+        function.calcola_data("ART-004", quantita, data_limite, PARTENZA)
+
+
+def test_calcola_data_scade_oggi():
+    assert function.calcola_data("ART-004", 1000, PARTENZA.date(), PARTENZA)["ritardo"] == 7
+
+
+def test_calcola_data_senza_scenario(monkeypatch):
+    monkeypatch.setattr(manager, "get_scenario", lambda: None)
+    with pytest.raises(ValueError, match="scenario"):
+        function.calcola_data("ART-004", 1000, date(2027, 1, 20), PARTENZA)

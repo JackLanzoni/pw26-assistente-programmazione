@@ -130,8 +130,8 @@ def calcola_fine(programma: list[dict], indice: int, partenza: datetime, tempi: 
         partenza = calcola_fine(programma, indice - 1, partenza, tempi, calendario, scenario)
     return aggiungi_minuti_lavoro(partenza, tempo_produzione + tempo_cambio, calendario, scenario)
 
-def calcola_ritardo(data_fine: datetime, data_limite: date) -> int:
-    """Calcola il ritardo tra la data lilmite e la data di consegna"""
+def calcola_ritardo(data_fine: datetime, data_limite: date) -> int | None:
+    """Restituisce i giorni di ritardo sulla data limite: 0 se è in orario, None se non c'è una data limite."""
     ritardo = 0
     if data_limite is None:
         ritardo = None
@@ -140,7 +140,7 @@ def calcola_ritardo(data_fine: datetime, data_limite: date) -> int:
     return ritardo
 
 def calcola_congelato(data_inizio, fine_orizzonte) -> bool:
-    """Restituisce se un ordine è all'interno dell'orizzonte congelato"""
+    """Dice se un ordine è nell'orizzonte congelato, cioè se inizia prima che finisca."""
     if data_inizio < fine_orizzonte:
         return True
     return False
@@ -409,14 +409,18 @@ def descrivi_azione(quantita_mq: int, copertura: dict, articolo: dict, ordini: l
         return f"{giacenza} La ROTAZIONE a programma è nell'orizzonte congelato e resta invariata."
     return f"{giacenza} La ROTAZIONE a programma non basta e resta invariata."
 
+def controlla_richiesta(quantita_mq, data_limite, oggi):
+    """Controlla quantità e data limite di una richiesta: se non sono valide solleva ValueError."""
+    if quantita_mq is None or quantita_mq <= 0:
+        raise ValueError("Non si può passare una quantità nulla o uguale o inferiore a 0")
+    if data_limite < oggi:
+        raise ValueError(f"La data limite è passata: {data_limite}")
+
 def calcola_produzione_articolo(codice_articolo: str, quantita_mq: int, data_limite: date) -> dict:
     """Calcola l'inserimento in produzione di un nuovo ordine"""
     ordini = []
     articolo = leggi_articolo(codice_articolo)
-    if quantita_mq is None or quantita_mq <= 0:
-        raise ValueError("Non si può passare una quantità nulla o uguale o inferiore a 0")
-    if data_limite < date.today():
-        raise ValueError("La data limite è passata")
+    controlla_richiesta(quantita_mq, data_limite, datetime.now(ZoneInfo("Europe/Rome")).date())
     scenario = manager.get_scenario()
     programma = leggi_programma()
     articolo |= manager.get_formato(codice_articolo)
@@ -438,3 +442,26 @@ def calcola_produzione_articolo(codice_articolo: str, quantita_mq: int, data_lim
         'giacenza_mq': copertura['giacenza_mq'],
         'ordini': ordini
     }
+
+def calcola_data(codice_articolo: str, quantita_mq, data_limite, partenza=None) -> dict:
+    """
+    Calcola quando finirebbe un LOTTO nuovo e di quanti giorni sarebbe in ritardo.
+    Il LOTTO va in fondo al programma e non è mai più piccolo del lotto minimo. Non scrive niente.
+    """
+    if partenza is None:
+        partenza = datetime.now(ZoneInfo("Europe/Rome"))
+    scheda = manager.get_schede(codice_articolo)
+    scenario = manager.get_scenario()
+    tempi = manager.get_tempi_standard()
+    calendario = manager.get_calendario()
+    if scheda is None:
+        raise ValueError(f"L'articolo {codice_articolo} non esiste")
+    controlla_richiesta(quantita_mq, data_limite, partenza.date())
+    programma = completa_programma(partenza)
+    quantita = max(quantita_mq, calcola_lotto_minimo(scheda, scenario))
+    scheda |= crea_ordine(codice_articolo, 'LOTTO', quantita, data_limite)
+    lotto = scheda
+    sequenza = inserisci_lotto(lotto, programma)
+    indice = trova_posizione(None, sequenza) - 1
+    data_prevista = calcola_fine(sequenza, indice, partenza, tempi, calendario, scenario)
+    return {'data_prevista': data_prevista, 'ritardo': calcola_ritardo(data_prevista, data_limite)}
