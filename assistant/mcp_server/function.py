@@ -130,16 +130,26 @@ def calcola_fine(programma: list[dict], indice: int, partenza: datetime, tempi: 
         partenza = calcola_fine(programma, indice - 1, partenza, tempi, calendario, scenario)
     return aggiungi_minuti_lavoro(partenza, tempo_produzione + tempo_cambio, calendario, scenario)
 
+def calcola_ritardo(data_fine: datetime, data_limite: date) -> int:
+    """Calcola il ritardo tra la data lilmite e la data di consegna"""
+    ritardo = 0
+    if data_limite is None:
+        ritardo = None
+    elif data_fine.date() > data_limite:
+        ritardo = (data_fine.date() - data_limite).days
+    return ritardo
+
 def calcola_data(programma: list[dict], indice: int, partenza: datetime, tempi: list[dict], calendario: dict, scenario: dict) -> dict:
     """Calcola quando finisce l'ordine e se è in ritardo"""
     data_fine = calcola_fine(programma, indice, partenza, tempi, calendario, scenario)
-    data_prevista = programma[indice]["data_limite"]
-    ritardo = 0
-    if data_prevista is None:
-        ritardo = None
-    elif data_fine.date() > data_prevista:
-        ritardo = (data_fine.date() - data_prevista).days
-    return {"data_prevista": data_fine, "ritardo": ritardo}
+    data_limite = programma[indice]["data_limite"]
+    return {"data_prevista": data_fine, "ritardo": calcola_ritardo(data_fine, data_limite)}
+
+def calcola_congelato(data_inizio, fine_orizzonte) -> bool:
+    """Restituisce se un ordine è all'interno dell'orizzonte congelato"""
+    if data_inizio < fine_orizzonte:
+        return True
+    return False
 
 def leggi_programma(partenza: date = None) -> list[dict]:
     """Restituisce il programma con le date calcolate."""
@@ -159,9 +169,7 @@ def leggi_programma(partenza: date = None) -> list[dict]:
         risultato = calcola_data(programma, posizione, partenza, tempi, calendario, scenario)
         ordine['data_prevista'] = risultato['data_prevista']
         ordine['ritardo'] = risultato['ritardo']
-        ordine['congelato'] = False
-        if fine_orizzonte > data_raggiunta:
-            ordine['congelato'] = True
+        ordine['congelato'] = calcola_congelato(data_raggiunta, fine_orizzonte)
         data_raggiunta = ordine['data_prevista']
         posizione += 1
         programma_produzione.append({

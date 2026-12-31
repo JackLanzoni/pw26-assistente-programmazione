@@ -334,3 +334,26 @@ def test_calcola_produzione_articolo_azione():
     assert risultato["azione"] == (
         "La giacenza di 200 mq non copre la richiesta di 1000 mq: va programmato un LOTTO di 1000 mq. "
         "La ROTAZIONE a programma va ridotta a 1400 mq.")
+
+FINE = datetime(2026, 12, 28, 23, 0, tzinfo=ROMA)
+
+
+@pytest.mark.parametrize("data_limite, ritardo", [
+    (date(2026, 12, 26), 2),
+    (date(2026, 12, 28), 0),      # stesso giorno: in orario
+    (date(2026, 12, 30), 0),      # in anticipo: mai negativo
+    (None, None),                 # una ROTAZIONE non ha data limite
+])
+def test_calcola_ritardo(data_limite, ritardo):
+    assert function.calcola_ritardo(FINE, data_limite) == ritardo
+
+
+@pytest.mark.parametrize("minuti, congelato", [
+    (-1, True),
+    (0, False),                   # inizia proprio alla fine dell'orizzonte: non è congelato
+    (1, False),
+])
+def test_calcola_congelato(minuti, congelato):
+    fine_orizzonte = datetime(2026, 12, 30, 6, 0, tzinfo=ROMA)
+    data_inizio = fine_orizzonte + timedelta(minutes=minuti)
+    assert function.calcola_congelato(data_inizio, fine_orizzonte) is congelato
