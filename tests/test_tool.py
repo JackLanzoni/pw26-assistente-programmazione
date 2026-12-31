@@ -1,7 +1,7 @@
 """Prova i tool passando dal server MCP vero, come fa l'harness. Serve la base dati accesa."""
 import asyncio
 import json
-from datetime import date, timedelta
+from datetime import date, timedelta, datetime
 import pytest
 
 from assistant.harness.client import McpClient, ToolExecutionError
@@ -72,3 +72,22 @@ def test_calcola_produzione_articolo_data_errata(data_limite, messaggio):
     with pytest.raises(ToolExecutionError, match=messaggio):
         chiama("calcola_produzione_articolo",
                {"codice_articolo": "ART-002", "quantita_mq": 500, "data_limite": data_limite})
+
+
+def test_calcola_data():
+    domani = str(date.today() + timedelta(days=1))
+    risultato = chiama("calcola_data", {"codice_articolo": "ART-004", "quantita_mq": 1000, "data_limite": domani})
+    assert set(risultato) == {"data_prevista", "ritardo"}
+    data_prevista = datetime.strptime(risultato["data_prevista"], "%Y-%m-%d %H:%M")      # il formato della scheda
+    assert risultato["ritardo"] == (data_prevista.date() - date.today()).days - 1
+
+
+@pytest.mark.parametrize("parametri, messaggio", [
+    ({"codice_articolo": "ART-999"}, "ART-999 non esiste"),
+    ({"data_limite": "2026-01-20"}, "La data limite è passata: 2026-01-20"),
+    ({"data_limite": "20/01/2027"}, "data_limite"),
+])
+def test_calcola_data_parametri_errati(parametri, messaggio):
+    validi = {"codice_articolo": "ART-004", "quantita_mq": 1000, "data_limite": str(date.today() + timedelta(days=1))}
+    with pytest.raises(ToolExecutionError, match=messaggio):
+        chiama("calcola_data", validi | parametri)

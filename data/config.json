@@ -9,6 +9,7 @@
     "calcola_riempimento": true,
     "cerca_articoli_per_nome": true,
     "leggi_articolo": true,
-    "calcola_produzione_articolo": true
+    "calcola_produzione_articolo": true,
+    "calcola_data": true
   }
 }

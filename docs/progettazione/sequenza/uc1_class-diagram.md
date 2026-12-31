@@ -57,13 +57,14 @@ classDiagram
     }
     namespace Database{
         class manager {
-            +get_articolo_by_name(name)
+            +get_articoli_by_name(parole)
             +get_programma()
             +get_articolo(codice)
             +get_scenario()
             +get_calendario()
             +get_formato(codice)
             +get_tempi_standard()
+            +get_schede(codice)
             +insert_proposta(modifiche)
         }
     }

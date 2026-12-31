@@ -1,74 +1,81 @@
-**Scheda di lettura**: calcola_data
+**Scheda di calcolo**: calcola_data
 **Tipo**: Calcolo
 **readOnlyHint**: true
-**Passi**: UC1 6, 6a; UC6 4, 6a1
+**Passi**: UC1 6, 6a
 
 ### Descrizione
-Calcola la data prevista di fine produzione ed eventualmente il ritardo.
+Calcola quando finirebbe la produzione di un LOTTO nuovo e con quanti giorni di ritardo sulla data limite: 0 vuol dire in orario. Va chiamato dopo `calcola_produzione_articolo` quando tra gli ordini c'è un LOTTO, con la quantità di quel LOTTO e la stessa data limite. Non va chiamato se la giacenza copre la richiesta, né per una ROTAZIONE.
 
 ### Parametri in ingresso
 | Nome | Tipo | Obbligatorio | Significato |
 | --- | --- | --- | --- |
-| codice_ordine | string oppure null | true | Codice dell'ordine |
-| codice_identificativo | string oppure null | true | Codice dell'articolo |
-| data_limite | string oppure null | true | Data limite dell'ordine |
-| quantita | number oppure null | true | Quantità dell'ordine |
-| data | string oppure null | true | Data e ora in cui la linea si libera per l'ordine; se null, si ricava dalla coda degli ordini precedenti, a partire da adesso |
+| codice_articolo | string | true | Codice dell'articolo |
+| quantita_mq | integer | true | Quantità del LOTTO, in mq; se è minore del lotto minimo, il calcolo usa il lotto minimo |
+| data_limite | string (data) | true | Data limite del LOTTO, nel formato AAAA-MM-GG |
 
 ### Parametri in uscita
-| data_prevista | string | Data e ora di fine prevista |
-| ritardo | number | Ritardo rispetto alla data limite in giorni; 0 se l'ordine è in orario, null se l'ordine non ha data limite |
+| Nome | Tipo | Significato |
+| --- | --- | --- |
+| data_prevista | string (data e ora) | Fine prevista della produzione, nel formato AAAA-MM-GG HH:MM |
+| ritardo | integer | Giorni di ritardo sulla data limite; 0 se la produzione finisce entro quel giorno |
+
+### Regole di calcolo
+- Il LOTTO va in fondo al programma, prima delle ROTAZIONI in coda che non sono nell'orizzonte congelato: è la stessa posizione data da `calcola_produzione_articolo`.
+- Il calcolo parte dal momento della chiamata e somma, lungo la sequenza, produzione e cambi sul calendario dello scenario in vigore.
+- Il primo ordine del programma si conta per intero, perché la base dati non dice quanto ne è già stato prodotto.
 
 ### Effetti sui dati
-- Legge: Articolo; Programma_Produzione
+- Legge: Articolo; Pressa_Scheda; Smalteria_Scheda; Tampone; Formato; Applicazione; Ordine; Programma_Produzione; Tempi_Standard; Scenario_produttivo; Giorno_lavorativo; Giorno_festivo
 - Scrive: niente
 
 ### Errori
 - Base dati non raggiungibile: esecuzione del tool fallita (F-09).
-- `codice_ordine` o `codice_identificativo` inesistente: parametro errato (F-10).
-- `codice_ordine` null senza `codice_identificativo` o senza `quantita`: parametro errato (F-10).
-- `quantita` minore o uguale a zero: parametro errato (F-10).
-- `data_limite` o `data` in un formato non valido: parametro errato (F-10).
+- Nessuno scenario produttivo in vigore: esecuzione del tool fallita (F-09).
+- `codice_articolo` inesistente: parametro errato (F-10).
+- `quantita_mq` minore o uguale a zero: parametro errato (F-10).
+- `data_limite` che non è una data valida nel formato AAAA-MM-GG: parametro errato (F-10).
+- `data_limite` precedente alla data odierna: parametro errato (F-10).
 
-Non è un errore un ordine in ritardo: il tool restituisce i giorni di ritardo e il modello li segnala nella proposta.
+Non è un errore un LOTTO in ritardo: il tool restituisce i giorni di ritardo e il modello li segnala nella risposta.
 
 ### Esempi
+Gli esempi usano la base dati dimostrativa, con la chiamata fatta il 31/12/2026 alle 10:00.
+
 **LOTTO nuovo, in orario (UC1 6)**
 
 Richiesta:
 ```json
 {
-  "codice_ordine": null,
-  "codice_identificativo": "ART-0012",
-  "data_limite": "2027-01-20",
-  "quantita": 800,
-  "data": null
+  "codice_articolo": "ART-004",
+  "quantita_mq": 1000,
+  "data_limite": "2027-01-20"
 }
 ```
 Risposta:
 ```json
 {
-  "data_prevista": "2027-01-19 14:30",
+  "data_prevista": "2027-01-08 19:25",
   "ritardo": 0
 }
 ```
 
-**Nuova data limite di un ordine a programma, in ritardo (UC6 4a)**
+**LOTTO nuovo, in ritardo (UC1 6a)**
 
 Richiesta:
 ```json
 {
-  "codice_ordine": "ORD-0017",
-  "codice_identificativo": null,
-  "data_limite": "2027-01-15",
-  "quantita": null,
-  "data": null
+  "codice_articolo": "ART-001",
+  "quantita_mq": 1500,
+  "data_limite": "2027-01-03"
 }
 ```
 Risposta:
 ```json
 {
-  "data_prevista": "2027-01-18 09:00",
-  "ritardo": 3
+  "data_prevista": "2027-01-08 23:35",
+  "ritardo": 5
 }
 ```
+
+### Sviluppi futuri
+UC6 (4, 4a, 6a1) chiede la fine prevista di un ordine già a programma con una data limite nuova. Cambierà la preparazione della sequenza, cioè la data limite dell'ordine al posto dell'inserimento di un LOTTO; il calcolo della fine e del ritardo resta lo stesso.
