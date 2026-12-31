@@ -139,20 +139,14 @@ def calcola_ritardo(data_fine: datetime, data_limite: date) -> int:
         ritardo = (data_fine.date() - data_limite).days
     return ritardo
 
-def calcola_data(programma: list[dict], indice: int, partenza: datetime, tempi: list[dict], calendario: dict, scenario: dict) -> dict:
-    """Calcola quando finisce l'ordine e se è in ritardo"""
-    data_fine = calcola_fine(programma, indice, partenza, tempi, calendario, scenario)
-    data_limite = programma[indice]["data_limite"]
-    return {"data_prevista": data_fine, "ritardo": calcola_ritardo(data_fine, data_limite)}
-
 def calcola_congelato(data_inizio, fine_orizzonte) -> bool:
     """Restituisce se un ordine è all'interno dell'orizzonte congelato"""
     if data_inizio < fine_orizzonte:
         return True
     return False
 
-def leggi_programma(partenza: date = None) -> list[dict]:
-    """Restituisce il programma con le date calcolate."""
+def completa_programma(partenza: date = None) -> list[dict]:
+    """Restituisce il programma di get_programma con data_prevista, ritardo e congelato per ogni ordine."""
     if partenza is None:
         partenza = datetime.now(ZoneInfo("Europe/Rome"))
     programma = manager.get_programma()
@@ -162,16 +156,23 @@ def leggi_programma(partenza: date = None) -> list[dict]:
     if scenario is None:
         raise ValueError("Nessuno scenario produttivo in vigore")
     programma_produzione = []
-    posizione = 0
-    data_raggiunta = partenza
     fine_orizzonte = aggiungi_minuti_lavoro(partenza, scenario['orizzonte_congelato_minuti'], calendario, scenario)
+    inizio = partenza
+    for indice, ordine in enumerate(programma):
+        ordine['data_prevista'] = calcola_fine(programma, indice, partenza, tempi, calendario, scenario)
+        ordine['ritardo'] = calcola_ritardo(ordine['data_prevista'], ordine['data_limite'])
+        ordine['congelato'] = calcola_congelato(inizio, fine_orizzonte)
+        inizio = ordine['data_prevista']
+        programma_produzione.append(ordine)
+    return programma_produzione
+
+def leggi_programma(partenza: date = None) -> list[dict]:
+    """Restituisce il programma con le date calcolate, solo con i campi da mostrare."""
+    if partenza is None:
+        partenza = datetime.now(ZoneInfo("Europe/Rome"))
+    programma_produzione = []
+    programma = completa_programma(partenza)
     for ordine in programma:
-        risultato = calcola_data(programma, posizione, partenza, tempi, calendario, scenario)
-        ordine['data_prevista'] = risultato['data_prevista']
-        ordine['ritardo'] = risultato['ritardo']
-        ordine['congelato'] = calcola_congelato(data_raggiunta, fine_orizzonte)
-        data_raggiunta = ordine['data_prevista']
-        posizione += 1
         programma_produzione.append({
             'posizione_programma': ordine['posizione_programma'], 
             'codice_ordine': ordine['codice_ordine'], 

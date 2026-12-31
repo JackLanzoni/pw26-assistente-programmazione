@@ -92,8 +92,8 @@ def test_ritardo_da_partenza(data_limite, ritardo):
     tempi = manager.get_tempi_standard()
     calendario = manager.get_calendario()
     scenario = manager.get_scenario()
-    assert function.calcola_data(programma, 0, PARTENZA, tempi, calendario, scenario)['ritardo'] == ritardo
-
+    data_fine = function.calcola_fine(programma, 0, PARTENZA, tempi, calendario, scenario)
+    assert function.calcola_ritardo(data_fine, data_limite) == ritardo
 
 def test_leggi_programma():
     lista = function.leggi_programma(PARTENZA)
@@ -357,3 +357,11 @@ def test_calcola_congelato(minuti, congelato):
     fine_orizzonte = datetime(2026, 12, 30, 6, 0, tzinfo=ROMA)
     data_inizio = fine_orizzonte + timedelta(minutes=minuti)
     assert function.calcola_congelato(data_inizio, fine_orizzonte) is congelato
+
+def test_completa_programma():
+    programma = function.completa_programma(PARTENZA)
+    assert [ordine["congelato"] for ordine in programma] == [True] * 4 + [False] * 6
+    assert programma[0]["data_prevista"] == datetime(2026, 12, 28, 18, 0, tzinfo=ROMA)
+    assert programma[9]["data_prevista"] == datetime(2027, 1, 5, 3, 5, tzinfo=ROMA)
+    assert programma[9]["ritardo"] is None          # una ROTAZIONE non ha data limite
+    assert programma[0]["tampone"] == "TAM-001"     # restano i dati per i cambi

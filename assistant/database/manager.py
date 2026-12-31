@@ -178,3 +178,36 @@ def get_formato(codice: str) -> dict | None:
             """,
             (codice,)
         ).fetchone()
+
+def get_schede(codice: str) -> dict | None:
+    """
+    Restituisce i dati di produzione di un articolo, presi dalle sue schede di pressa e smalteria.
+
+    Ritorna un dizionario con le stesse chiavi di get_programma, senza quelle dell'ordine:
+    "codice_articolo", "nome_serie", "nome_colore", "larghezza_mm", "lunghezza_mm", "pezzi_min",
+    "formato", "tampone", "terra", "tipo_engobbio", "tipo_smalto", "applicazione_engobbio",
+    "applicazione_smalto", "scheda_digitale".
+    pezzi_min è un Decimal
+    La voce scheda_digitale può essere None.
+    None se l'articolo non esiste.
+    """
+    with _connect() as connection:
+            return connection.execute(
+            """
+            SELECT  a.codice_identificativo AS codice_articolo, a.nome_serie, a.nome_colore,
+                    f.larghezza_mm, f.lunghezza_mm, f.pezzi_min, f.codice_identificativo AS formato,
+                    ps.tampone, ps.terra,
+                    ss.tipo_engobbio, ss.tipo_smalto,
+                    ss.applicazione_engobbio, ss.applicazione_smalto,
+                    ss.scheda_digitale
+            FROM articolo a
+            JOIN pressa_scheda ps ON ps.codice_identificativo = a.scheda_pressa
+            JOIN tampone t ON t.codice_identificativo = ps.tampone
+            JOIN formato f ON f.codice_identificativo = t.formato
+            JOIN smalteria_scheda ss ON ss.codice_identificativo = a.scheda_smalteria
+            JOIN applicazione a1 ON a1.codice_identificativo = ss.applicazione_engobbio
+            JOIN applicazione a2 ON a2.codice_identificativo = ss.applicazione_smalto
+            WHERE a.codice_identificativo = %s
+            """,
+            (codice,)
+        ).fetchone()

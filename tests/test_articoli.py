@@ -88,3 +88,13 @@ def test_6_calcola_mq_minuto(formato, expected):
 ])
 def test_7_calcola_lotto_minimo(formato, scenario, expected):
     assert function.calcola_lotto_minimo(formato, scenario) == expected
+
+# 8. manager.get_schede
+def test_8_get_schede_come_nel_programma():
+    del_solo_ordine = {"posizione_programma", "quantita_mq", "codice_ordine", "tipo_ordine", "data_limite"}
+    for ordine in manager.get_programma():
+        attese = {chiave: valore for chiave, valore in ordine.items() if chiave not in del_solo_ordine}
+        assert manager.get_schede(ordine["codice_articolo"]) == attese
+
+def test_8_get_schede_articolo_inesistente():
+    assert manager.get_schede("ART-999") is None
