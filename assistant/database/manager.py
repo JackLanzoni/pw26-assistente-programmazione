@@ -47,8 +47,8 @@ def get_programma() -> list[dict]:
     with _connect() as connection:
         return connection.execute(
             """ 
-            SELECT  p.posizione_programma, p.mq_da_produrre,
-                    p.codice_ordine, o.richiedente, o.data_limite,
+            SELECT  p.posizione_programma, p.mq_da_produrre AS quantita_mq,
+                    p.codice_ordine, o.richiedente AS tipo_ordine, o.data_limite,
                     a.codice_identificativo AS codice_articolo, a.nome_serie, a.nome_colore,
                     f.larghezza_mm, f.lunghezza_mm, f.pezzi_min, f.codice_identificativo AS formato,
                     ps.tampone, ps.terra,

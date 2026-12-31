@@ -19,7 +19,7 @@ GIORNI = ("Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato",
 def calcola_durata_produzione(ordine: dict) -> int:
     """Restituisce i minuti di produzione di un ordine, senza i cambi."""
     mq_minuto = calcola_mq_minuto(ordine)
-    durata_produzione: float = ordine['mq_da_produrre'] / mq_minuto
+    durata_produzione: float = ordine['quantita_mq'] / mq_minuto
     return math.ceil(durata_produzione)
 
 def determina_tipo_cambio(prima: str | None, dopo: str | None) -> str | None:
@@ -167,8 +167,8 @@ def leggi_programma(partenza: date = None) -> list[dict]:
         programma_produzione.append({
             'posizione_programma': ordine['posizione_programma'], 
             'codice_ordine': ordine['codice_ordine'], 
-            'tipo_ordine': ordine['richiedente'], 
-            'quantita_mq': ordine['mq_da_produrre'], 
+            'tipo_ordine': ordine['tipo_ordine'], 
+            'quantita_mq': ordine['quantita_mq'], 
             'data_limite': ordine['data_limite'],
             'codice_articolo': ordine['codice_articolo'], 
             'nome_serie': ordine['nome_serie'], 
@@ -200,10 +200,10 @@ def leggi_articolo(codice_articolo: str) -> dict:
         if ordine["codice_articolo"] == codice_articolo:
             the_dict = {}
             the_dict['codice_ordine'] = ordine['codice_ordine']
-            the_dict['tipo_ordine'] = ordine['richiedente']
+            the_dict['tipo_ordine'] = ordine['tipo_ordine']
             the_dict['data_limite'] = ordine['data_limite']
             the_dict['posizione_programma'] = ordine['posizione_programma']
-            the_dict['quantita_mq'] = ordine['mq_da_produrre']
+            the_dict['quantita_mq'] = ordine['quantita_mq']
             articolo['ordini'].append(the_dict)
     return articolo
 
