@@ -47,8 +47,8 @@ def get_programma() -> list[dict]:
     with _connect() as connection:
         return connection.execute(
             """ 
-            SELECT  p.posizione_programma, p.mq_da_produrre AS quantita_mq,
-                    p.codice_ordine, o.richiedente AS tipo_ordine, o.data_limite,
+            SELECT  p.posizione_programma, p.mq_da_produrre AS quantita_mq, p.codice_identificativo AS codice_programma,
+                    p.codice_ordine, o.richiedente AS tipo_ordine, o.data_limite, o.mq_richiesti,
                     a.codice_identificativo AS codice_articolo, a.nome_serie, a.nome_colore,
                     f.larghezza_mm, f.lunghezza_mm, f.pezzi_min, f.codice_identificativo AS formato,
                     ps.tampone, ps.terra,
@@ -192,22 +192,39 @@ def get_schede(codice: str) -> dict | None:
     None se l'articolo non esiste.
     """
     with _connect() as connection:
-            return connection.execute(
+        return connection.execute(
+        """
+        SELECT  a.codice_identificativo AS codice_articolo, a.nome_serie, a.nome_colore,
+                f.larghezza_mm, f.lunghezza_mm, f.pezzi_min, f.codice_identificativo AS formato,
+                ps.tampone, ps.terra,
+                ss.tipo_engobbio, ss.tipo_smalto,
+                ss.applicazione_engobbio, ss.applicazione_smalto,
+                ss.scheda_digitale
+        FROM articolo a
+        JOIN pressa_scheda ps ON ps.codice_identificativo = a.scheda_pressa
+        JOIN tampone t ON t.codice_identificativo = ps.tampone
+        JOIN formato f ON f.codice_identificativo = t.formato
+        JOIN smalteria_scheda ss ON ss.codice_identificativo = a.scheda_smalteria
+        JOIN applicazione a1 ON a1.codice_identificativo = ss.applicazione_engobbio
+        JOIN applicazione a2 ON a2.codice_identificativo = ss.applicazione_smalto
+        WHERE a.codice_identificativo = %s
+        """,
+        (codice,)
+    ).fetchone()
+
+def get_ultimi_numeri() -> dict:
+    """
+    Restituisce il numero più alto già usato nei codici di ogni tabella in cui scrive una proposta.
+
+    Ritorna un dizionario con le chiavi "ordine", "programma_produzione", "log_sistema",
+    "log_modifica_database". I valori sono interi, 0 se la tabella è vuota.
+    """
+    with _connect() as connection:
+        return connection.execute(
             """
-            SELECT  a.codice_identificativo AS codice_articolo, a.nome_serie, a.nome_colore,
-                    f.larghezza_mm, f.lunghezza_mm, f.pezzi_min, f.codice_identificativo AS formato,
-                    ps.tampone, ps.terra,
-                    ss.tipo_engobbio, ss.tipo_smalto,
-                    ss.applicazione_engobbio, ss.applicazione_smalto,
-                    ss.scheda_digitale
-            FROM articolo a
-            JOIN pressa_scheda ps ON ps.codice_identificativo = a.scheda_pressa
-            JOIN tampone t ON t.codice_identificativo = ps.tampone
-            JOIN formato f ON f.codice_identificativo = t.formato
-            JOIN smalteria_scheda ss ON ss.codice_identificativo = a.scheda_smalteria
-            JOIN applicazione a1 ON a1.codice_identificativo = ss.applicazione_engobbio
-            JOIN applicazione a2 ON a2.codice_identificativo = ss.applicazione_smalto
-            WHERE a.codice_identificativo = %s
-            """,
-            (codice,)
+            SELECT  (SELECT COALESCE(MAX(substring(codice_identificativo FROM '[0-9]+$')::int), 0) FROM ordine) AS ordine,
+                    (SELECT COALESCE(MAX(substring(codice_identificativo FROM '[0-9]+$')::int), 0) FROM programma_produzione) AS programma_produzione,
+                    (SELECT COALESCE(MAX(substring(codice_identificativo FROM '[0-9]+$')::int), 0) FROM log_sistema) AS log_sistema,
+                    (SELECT COALESCE(MAX(substring(codice_identificativo FROM '[0-9]+$')::int), 0) FROM log_modifica_database) AS log_modifica_database
+            """
         ).fetchone()

@@ -91,10 +91,32 @@ def test_7_calcola_lotto_minimo(formato, scenario, expected):
 
 # 8. manager.get_schede
 def test_8_get_schede_come_nel_programma():
-    del_solo_ordine = {"posizione_programma", "quantita_mq", "codice_ordine", "tipo_ordine", "data_limite"}
+    del_solo_ordine = {"codice_programma", "mq_richiesti", "posizione_programma", "quantita_mq",
+                       "codice_ordine", "tipo_ordine", "data_limite"}
     for ordine in manager.get_programma():
         attese = {chiave: valore for chiave, valore in ordine.items() if chiave not in del_solo_ordine}
         assert manager.get_schede(ordine["codice_articolo"]) == attese
 
 def test_8_get_schede_articolo_inesistente():
     assert manager.get_schede("ART-999") is None
+
+
+
+# 9. manager: i dati per preparare una proposta
+
+def test_9_get_programma_con_codici_e_richiesti():
+    ordine = manager.get_programma()[7]
+    assert (ordine["codice_programma"], ordine["codice_ordine"]) == ("PRG-008", "ORD-008")
+    assert (ordine["mq_richiesti"], ordine["quantita_mq"]) == (500, 720)
+
+
+def test_9_il_modello_non_vede_i_campi_nuovi():
+    ordine = function.leggi_programma()[0]
+    assert "codice_programma" not in ordine and "mq_richiesti" not in ordine
+
+
+def test_9_get_ultimi_numeri():
+    numeri = manager.get_ultimi_numeri()
+    assert set(numeri) == {"ordine", "programma_produzione", "log_sistema", "log_modifica_database"}
+    assert (numeri["ordine"], numeri["programma_produzione"]) == (10, 10)
+    assert numeri["log_sistema"] >= 0 
