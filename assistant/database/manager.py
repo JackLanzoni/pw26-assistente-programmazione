@@ -295,3 +295,60 @@ def insert_proposta(causa: str, azione: str, caselle: list[dict]):
             return proposta
     except psycopg.errors.UniqueViolation as errore:
         raise ValueError("C'è già una proposta in attesa: va accettata o rifiutata prima di registrarne un'altra") from errore
+
+def get_proposta_in_attesa() -> dict | None:
+    """
+    Restituisce la proposta in attesa della decisione del Supervisore, con le sue caselle.
+
+    Ritorna un dizionario con le chiavi "codice_proposta", "causa", "azione", "data_modifica",
+    "visualizzazione", "modifica_database".
+    modifica_database è una lista di dizionari con le chiavi "record", "tabella", "colonna",
+    "valore_vecchio", "valore_nuovo"; i valori sono testo o None.
+    None se nessuna proposta è in attesa.
+    """
+    with _connect() as connection:
+        proposta = connection.execute(
+            """
+            SELECT  codice_identificativo AS codice_proposta,
+                    causa, 
+                    descrizione AS azione, 
+                    data_modifica,
+                    visualizzazione
+            FROM log_sistema
+            WHERE data_accettazione IS NULL
+            """
+        ).fetchone()
+        if proposta is None:
+            return None
+        proposta['modifica_database'] = connection.execute(
+            """
+            SELECT  record, 
+                    tabella, 
+                    colonna, 
+                    valore_vecchio, 
+                    valore_nuovo
+            FROM log_modifica_database
+            WHERE codice_id_log = %s
+            ORDER BY codice_identificativo
+            """,
+            (proposta['codice_proposta'],)
+        ).fetchall()
+    return proposta
+
+def update_proposta_vista(codice_proposta) -> None:
+    """
+    Segna una proposta come vista dal Supervisore. La proposta resta in attesa della decisione.
+
+    Va chiamata prima di accettare o rifiutare: la base dati non accetta una decisione
+    su una proposta non vista (L8).
+    """
+    with _connect() as connection:
+        connection.execute(
+            """
+            UPDATE log_sistema
+            SET visualizzazione = TRUE
+            WHERE codice_identificativo = %s
+            """,
+            (codice_proposta,)
+            #     nella riga con quel codice_proposta
+        )

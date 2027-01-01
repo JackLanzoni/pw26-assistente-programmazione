@@ -152,7 +152,7 @@ CREATE TABLE Log_Sistema (
 
 CREATE TABLE Log_Modifica_Database (
     codice_identificativo TEXT PRIMARY KEY NOT NULL CONSTRAINT g1_log_modifica_database  CHECK (codice_identificativo <> ''),
-    record TEXT  NOT NULL,
+    record TEXT NOT NULL,
     tabella TEXT NOT NULL,
     colonna TEXT NOT NULL,
     valore_vecchio TEXT,

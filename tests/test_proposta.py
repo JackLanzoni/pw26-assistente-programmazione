@@ -119,3 +119,45 @@ def test_5_tool_scrivi_proposta(connessione):
     json.dumps(proposta)
     with pytest.raises(ToolError, match="in attesa"):
         tool.scrivi_proposta("ART-002", 200, DOMANI)
+
+
+# 6. La proposta in attesa
+
+def test_6_nessuna_proposta(connessione):
+    assert manager.get_proposta_in_attesa() is None
+
+
+def test_6_proposta_in_attesa(connessione):
+    registrata = function.scrivi_proposta("ART-004", 1000, DOMANI)
+    proposta = manager.get_proposta_in_attesa()
+    assert proposta == registrata | {"visualizzazione": False}
+    assert len(proposta["modifica_database"]) == 10
+
+
+def test_6_una_proposta_decisa_non_e_in_attesa(connessione):
+    function.scrivi_proposta("ART-002", 200, DOMANI)
+    connessione.execute("UPDATE log_sistema SET visualizzazione = TRUE, data_accettazione = now()")
+    assert manager.get_proposta_in_attesa() is None
+
+
+# 7. La proposta vista dal Supervisore
+
+def test_7_vista_ma_ancora_in_attesa(connessione):
+    codice = function.scrivi_proposta("ART-002", 200, DOMANI)["codice_proposta"]
+    manager.update_proposta_vista(codice)
+    proposta = manager.get_proposta_in_attesa()
+    assert (proposta["codice_proposta"], proposta["visualizzazione"]) == (codice, True)
+
+
+def test_7_cambia_solo_la_proposta_indicata(connessione):
+    """Con un altro codice questa proposta non cambia: senza il WHERE cambierebbero tutte le righe."""
+    function.scrivi_proposta("ART-002", 200, DOMANI)
+    manager.update_proposta_vista("LOG-999")
+    assert manager.get_proposta_in_attesa()["visualizzazione"] is False
+
+
+def test_7_non_vista_non_si_decide(connessione):
+    """L8: la base dati non accetta la data della decisione se la proposta non è stata vista."""
+    function.scrivi_proposta("ART-002", 200, DOMANI)
+    with pytest.raises(psycopg.errors.CheckViolation, match="l8"):
+        connessione.execute("UPDATE log_sistema SET data_accettazione = now()")
