@@ -7,6 +7,7 @@ import os
 import psycopg
 from dotenv import load_dotenv
 from psycopg.rows import dict_row
+from psycopg import sql
 
 load_dotenv()
 
@@ -335,7 +336,7 @@ def get_proposta_in_attesa() -> dict | None:
         ).fetchall()
     return proposta
 
-def update_proposta_vista(codice_proposta) -> None:
+def update_proposta_vista(codice_proposta: str) -> None:
     """
     Segna una proposta come vista dal Supervisore. La proposta resta in attesa della decisione.
 
@@ -352,3 +353,48 @@ def update_proposta_vista(codice_proposta) -> None:
             (codice_proposta,)
             #     nella riga con quel codice_proposta
         )
+
+def raggruppa_caselle(caselle: list[dict]) -> dict:
+    """
+    Raggruppa le caselle per riga da modificare. Non legge e non scrive niente.
+
+    Ritorna un dizionario: la chiave è la tupla (tabella, record), il valore la lista delle sue caselle.
+    L'ordine dei gruppi è quello in cui le righe compaiono nell'elenco.
+    """
+    gruppi = {}
+    for casella in caselle:
+        chiave = (casella['tabella'], casella['record'])
+        if chiave not in gruppi:
+            gruppi[chiave] = []
+        gruppi[chiave].append(casella)
+    return gruppi
+
+def get_riga(connection, tabella: str, record: str) -> dict | None:
+    """
+    Restituisce una riga di una tabella, com'è adesso nella transazione della connessione ricevuta.
+
+    Ritorna un dizionario con tutte le colonne della tabella. None se la riga non esiste.
+    """
+    chiave = 'codice_identificativo'
+    # se la tabella è 'magazzino':
+    if tabella == 'magazzino':
+        chiave = 'codice_articolo'
+    # prepara la query: tutte le colonne di <tabella> dove <chiave> è uguale al record
+    query = sql.SQL("SELECT * FROM {} WHERE {} = %s").format(sql.Identifier(tabella), 
+                                                              sql.Identifier(chiave))
+    return connection.execute(query, (record,)).fetchone()
+
+def controlla_caselle(riga: dict | None, gruppo: list[dict]) -> None:
+    """
+    Controlla che i valori vecchi delle caselle siano ancora quelli della riga. Non scrive niente.
+
+    riga è None se nella base dati la riga non esiste.
+    Solleva ValueError alla prima differenza: la proposta non si può più applicare (UC1 10a).
+    """
+    for casella in gruppo:
+        attuale = None
+        if riga and riga[casella['colonna']] is not None:
+            attuale = str(riga[casella['colonna']])
+        if attuale != casella['valore_vecchio']:
+            raise ValueError(f"La proposta non si può più applicare: {casella['colonna']} di {casella['record']} "
+                 f"era {casella['valore_vecchio']}, ora è {attuale}")

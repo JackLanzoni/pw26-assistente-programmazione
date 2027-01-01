@@ -161,3 +161,71 @@ def test_7_non_vista_non_si_decide(connessione):
     function.scrivi_proposta("ART-002", 200, DOMANI)
     with pytest.raises(psycopg.errors.CheckViolation, match="l8"):
         connessione.execute("UPDATE log_sistema SET data_accettazione = now()")
+
+
+# 8. Le caselle raggruppate per riga
+
+def test_8_un_gruppo_per_riga():
+    """ART-004 da 1000 mq: 10 caselle, 4 righe. L'ordine nuovo viene prima della sua riga di programma."""
+    caselle = function.prepara_caselle(function.calcola_produzione_articolo("ART-004", 1000, DOMANI))
+    gruppi = manager.raggruppa_caselle(caselle)
+    assert [(chiave, len(gruppo)) for chiave, gruppo in gruppi.items()] == [
+        (("ordine", "ORD-011"), 4), (("programma_produzione", "PRG-011"), 3),
+        (("programma_produzione", "PRG-010"), 2), (("ordine", "ORD-010"), 1)]
+
+
+def test_8_nel_gruppo_ci_sono_le_caselle_intere():
+    assert manager.raggruppa_caselle([GIACENZA, DATA_VUOTA]) == {
+        ("magazzino", "ART-002"): [GIACENZA], ("ordine", "ORD-011"): [DATA_VUOTA]}
+
+
+def test_8_nessuna_casella():
+    assert manager.raggruppa_caselle([]) == {}
+
+
+# 9. La riga com'è adesso nella base dati
+
+@pytest.mark.parametrize("tabella, record, colonna, valore", [
+    ("magazzino", "ART-002", "giacenza_mq", 1300),
+    ("programma_produzione", "PRG-010", "posizione_programma", 10),
+    ("ordine", "ORD-010", "mq_richiesti", 2400)])
+def test_9_get_riga(connessione, tabella, record, colonna, valore):
+    assert manager.get_riga(connessione, tabella, record)[colonna] == valore
+
+
+def test_9_la_riga_non_esiste(connessione):
+    assert manager.get_riga(connessione, "ordine", "ORD-011") is None
+
+
+# 10. I valori vecchi sono ancora quelli? (UC1 10a)
+
+POSIZIONE = {"record": "PRG-010", "tabella": "programma_produzione", "colonna": "posizione_programma",
+             "valore_vecchio": "10", "valore_nuovo": "11"}
+
+
+def test_10_valore_invariato():
+    assert manager.controlla_caselle({"codice_articolo": "ART-002", "giacenza_mq": 1300}, [GIACENZA]) is None
+
+
+def test_10_valore_cambiato():
+    with pytest.raises(ValueError, match="giacenza_mq.*ART-002.*1300.*900"):
+        manager.controlla_caselle({"codice_articolo": "ART-002", "giacenza_mq": 900}, [GIACENZA])
+
+
+def test_10_riga_sparita():
+    with pytest.raises(ValueError, match="PRG-010"):
+        manager.controlla_caselle(None, [POSIZIONE])
+
+
+def test_10_codice_gia_preso():
+    nuovo = {"record": "ORD-011", "tabella": "ordine", "colonna": "codice_articolo",
+             "valore_vecchio": None, "valore_nuovo": "ART-004"}
+    assert manager.controlla_caselle(None, [nuovo]) is None
+    with pytest.raises(ValueError, match="ORD-011"):
+        manager.controlla_caselle({"codice_identificativo": "ORD-011", "codice_articolo": "ART-001"}, [nuovo])
+
+
+def test_10_le_caselle_di_una_proposta_appena_fatta(connessione):
+    caselle = function.scrivi_proposta("ART-004", 1000, DOMANI)["modifica_database"]
+    for (tabella, record), gruppo in manager.raggruppa_caselle(caselle).items():
+        manager.controlla_caselle(manager.get_riga(connessione, tabella, record), gruppo)
