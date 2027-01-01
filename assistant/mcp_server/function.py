@@ -465,3 +465,101 @@ def calcola_data(codice_articolo: str, quantita_mq, data_limite, partenza=None) 
     indice = trova_posizione(None, sequenza) - 1
     data_prevista = calcola_fine(sequenza, indice, partenza, tempi, calendario, scenario)
     return {'data_prevista': data_prevista, 'ritardo': calcola_ritardo(data_prevista, data_limite)}
+
+def crea_casella(record: str | None, tabella: str | None, colonna: str | None, valore_vecchio: str | None, valore_nuovo: str | None) -> dict:
+    """Riceve record, tabella, colonna, valore vecchio e valore nuovo, e restituisce un dizionario con le chiavi della scheda."""
+    return {
+        'record': record,
+        'tabella': tabella,
+        'colonna': colonna,
+        'valore_vecchio': None if valore_vecchio == None else str(valore_vecchio),
+        'valore_nuovo': None if valore_nuovo == None else str(valore_nuovo)
+    }
+
+def caselle_giacenza(codice_articolo: str, giacenza_nuova: int) -> list:
+    """Riceve un articolo e la nuova giacenza e restituisce una casella"""
+    articolo = manager.get_articolo(codice_articolo)
+    # se la giacenza nuova è uguale a quella attuale:
+    if articolo['giacenza_mq'] == giacenza_nuova:
+        return []
+    return [crea_casella(codice_articolo, 
+                        'magazzino', 
+                        'giacenza_mq',
+                        articolo['giacenza_mq'],
+                        giacenza_nuova)]
+
+def crea_codice(prefisso: str, numero: int) -> str:
+    """Restituisce un codice come quelli della base dati: 'ORD' e 11 danno 'ORD-011'."""
+    return f"{prefisso}-{numero:03d}"
+
+def caselle_ordine_nuovo(ordine: dict, codice_ordine: str, codice_programma: str) -> list[dict]:
+    """Restituisce le caselle delle due righe che nascono con un ordine nuovo: ordine e programma_produzione."""
+    return [
+        crea_casella(codice_ordine, 
+                    'ordine', 
+                    'codice_articolo', 
+                    None, 
+                    ordine['codice_articolo']),
+        crea_casella(codice_ordine, 
+                    'ordine', 
+                    'richiedente', 
+                    None, 
+                    ordine['tipo_ordine']),
+        crea_casella(codice_ordine, 
+                    'ordine', 
+                    'data_limite', 
+                    None, 
+                    ordine['data_limite']),
+        crea_casella(codice_ordine, 
+                    'ordine', 
+                    'mq_richiesti', 
+                    None, 
+                    ordine['quantita_mq']),
+        crea_casella(codice_programma, 
+                    'programma_produzione', 
+                    'codice_ordine', 
+                    None, 
+                    codice_ordine),
+        crea_casella(codice_programma, 
+                    'programma_produzione', 
+                    'mq_da_produrre',  
+                    None, 
+                    ordine['quantita_mq']),
+        crea_casella(codice_programma, 
+                    'programma_produzione', 
+                    'posizione_programma', 
+                    None, 
+                    ordine['posizione_programma'])
+    ]
+
+def caselle_ordine_modificato(ordine:dict, programma:list[dict]) -> list[dict]:
+    """Restituisce le caselle delle quantità che cambiano in un ordine già a programma. La posizione non è compresa: se ne occupa il confronto tra le due sequenze."""
+    caselle = []
+    for riga in programma:
+       if riga['codice_ordine'] == ordine['codice_ordine']:
+            if riga['mq_richiesti'] != ordine['quantita_mq']:
+                caselle.append(crea_casella(riga['codice_ordine'], 
+                                            'ordine', 
+                                            'mq_richiesti', 
+                                            riga['mq_richiesti'], 
+                                            ordine['quantita_mq']))
+            if riga['quantita_mq'] != ordine['quantita_mq']:
+                caselle.append(crea_casella(riga['codice_programma'], 
+                                            'programma_produzione', 
+                                            'mq_da_produrre', 
+                                            riga['quantita_mq'], 
+                                            ordine['quantita_mq']))
+    return caselle
+
+def caselle_posizioni(programma: list[dict], sequenza: list[dict])-> list[dict]:
+    """Restituisce una casella per ogni ordine già a programma che nella sequenza nuova cambia posizione."""
+    caselle = []
+    for riga in programma:
+        nuova = trova_posizione(riga['codice_ordine'], sequenza)
+        if riga['posizione_programma'] != nuova:
+            caselle.append(crea_casella(riga['codice_programma'], 
+                                        'programma_produzione', 
+                                        'posizione_programma', 
+                                        riga['posizione_programma'], 
+                                        nuova))
+    return caselle

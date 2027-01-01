@@ -173,12 +173,12 @@ def riassumi(ordine):
 
 
 @pytest.mark.parametrize("esistente, attesa", [
-    (None, (None, None, 900)),                       # caso 4: resta la nuova
-    (crea_rotazione(800), ("ORD-010", 10, 900)),     # caso 3: aumenta, stesso ordine
-    (crea_rotazione(900), None),                     # caso 2: uguale, basta
-    (crea_rotazione(2400), None),                    # caso 2
-    (crea_rotazione(2400, True), None),              # caso 2, anche se congelata
-    (crea_rotazione(800, True), None),               # caso 5: congelata, non si tocca
+    (None, (None, None, 900)),
+    (crea_rotazione(800), ("ORD-010", 10, 900)),
+    (crea_rotazione(900), None),
+    (crea_rotazione(2400), None),
+    (crea_rotazione(2400, True), None),
+    (crea_rotazione(800, True), None),
 ])
 def test_accorpa_rotazione(monkeypatch, esistente, attesa):
     monkeypatch.setattr(function, "trova_rotazioni", lambda _: esistente)
@@ -193,12 +193,12 @@ def test_accorpa_rotazione_niente_da_ripristinare(monkeypatch):
 
 @pytest.mark.parametrize("quantita_lotto, esistente, attesa", [
     (1000, crea_rotazione(2400), ("ORD-010", 10, 1400)),
-    (720, crea_rotazione(2400), ("ORD-010", 10, 1680)),    # richiesta di 500, LOTTO al minimo
-    (2000, crea_rotazione(2400), ("ORD-010", 10, 720)),    # resterebbero 400: lotto minimo
-    (2400, crea_rotazione(2400), ("ORD-010", 10, 720)),    # consumata tutta: lotto minimo
-    (2500, crea_rotazione(2400), None),                    # non basta: caso 7
-    (720, crea_rotazione(2400, True), None),               # congelata: caso 7
-    (1000, None, None),                                    # assente: caso 7
+    (720, crea_rotazione(2400), ("ORD-010", 10, 1680)),
+    (2000, crea_rotazione(2400), ("ORD-010", 10, 720)),
+    (2400, crea_rotazione(2400), ("ORD-010", 10, 720)),
+    (2500, crea_rotazione(2400), None),
+    (720, crea_rotazione(2400, True), None),
+    (1000, None, None),
 ])
 def test_riduci_rotazione(monkeypatch, quantita_lotto, esistente, attesa):
     monkeypatch.setattr(function, "trova_rotazioni", lambda _: esistente)
@@ -215,9 +215,9 @@ def test_riduci_rotazione_senza_lotto(monkeypatch):
 @pytest.mark.parametrize("prima, dopo", [
     ([], ["nuovo"]),
     (["L1", "L2", "R1"], ["L1", "L2", "nuovo", "R1"]),
-    (["L1", "R1", "L2", "R2"], ["L1", "R1", "L2", "nuovo", "R2"]),   # quella in mezzo resta
-    (["L1", "R1", "R2"], ["L1", "nuovo", "R1", "R2"]),               # ne scavalca due
-    (["L1*", "R1*"], ["L1*", "R1*", "nuovo"]),                       # * = congelato
+    (["L1", "R1", "L2", "R2"], ["L1", "R1", "L2", "nuovo", "R2"]),
+    (["L1", "R1", "R2"], ["L1", "nuovo", "R1", "R2"]),
+    (["L1*", "R1*"], ["L1*", "R1*", "nuovo"]),
     (["L1*", "R1*", "R2"], ["L1*", "R1*", "nuovo", "R2"]),
     (["R1"], ["nuovo", "R1"]),
 ])
@@ -235,11 +235,11 @@ def test_inserisci_lotto(prima, dopo):
     assert [ordine["posizione_programma"] for ordine in programma] == list(range(1, len(prima) + 1))
 
 @pytest.mark.parametrize("giacenza, esistente, attesa", [
-    (1000, None, []),                                        # uguale alla minima: niente da fare
-    (800, None, [(None, 11, 720)]),                          # nuova: in fondo al programma
-    (100, crea_rotazione(800), [("ORD-010", 10, 900)]),      # aumentata: stesso ordine, stessa posizione
-    (100, crea_rotazione(2400), []),                         # quella a programma basta
-    (100, crea_rotazione(800, True), []),                    # congelata: non si tocca
+    (1000, None, []),
+    (800, None, [(None, 11, 720)]),
+    (100, crea_rotazione(800), [("ORD-010", 10, 900)]),
+    (100, crea_rotazione(2400), []),
+    (100, crea_rotazione(800, True), []),
 ])
 def test_ordini_da_giacenza(monkeypatch, giacenza, esistente, attesa):
     monkeypatch.setattr(function, "trova_rotazioni", lambda _: esistente)
@@ -248,11 +248,11 @@ def test_ordini_da_giacenza(monkeypatch, giacenza, esistente, attesa):
     assert [riassumi(ordine) for ordine in ordini] == attesa
 
 @pytest.mark.parametrize("quantita, esistente, attesa", [
-    (1500, None, [(None, 10, 1500)]),                                          # nessuna ROTAZIONE
-    (500, None, [(None, 10, 720)]),                                            # vale il lotto minimo
-    (1000, crea_rotazione(2400), [(None, 10, 1000), ("ORD-010", 11, 1400)]),   # caso 6: ridotta e spostata
-    (1500, crea_rotazione(800), [(None, 10, 1500)]),                           # caso 7: non basta, invariata
-    (1000, crea_rotazione(2400, True), [(None, 11, 1000)]),                    # congelata: il LOTTO va dopo
+    (1500, None, [(None, 10, 1500)]),
+    (500, None, [(None, 10, 720)]),
+    (1000, crea_rotazione(2400), [(None, 10, 1000), ("ORD-010", 11, 1400)]),
+    (1500, crea_rotazione(800), [(None, 10, 1500)]),
+    (1000, crea_rotazione(2400, True), [(None, 11, 1000)]),
 ])
 def test_ordini_da_lotto(monkeypatch, quantita, esistente, attesa):
     monkeypatch.setattr(function, "trova_rotazioni", lambda _: esistente)
@@ -340,9 +340,9 @@ FINE = datetime(2026, 12, 28, 23, 0, tzinfo=ROMA)
 
 @pytest.mark.parametrize("data_limite, ritardo", [
     (date(2026, 12, 26), 2),
-    (date(2026, 12, 28), 0),      # stesso giorno: in orario
-    (date(2026, 12, 30), 0),      # in anticipo: mai negativo
-    (None, None),                 # una ROTAZIONE non ha data limite
+    (date(2026, 12, 28), 0),
+    (date(2026, 12, 30), 0),
+    (None, None),
 ])
 def test_calcola_ritardo(data_limite, ritardo):
     assert function.calcola_ritardo(FINE, data_limite) == ritardo
@@ -350,7 +350,7 @@ def test_calcola_ritardo(data_limite, ritardo):
 
 @pytest.mark.parametrize("minuti, congelato", [
     (-1, True),
-    (0, False),                   # inizia proprio alla fine dell'orizzonte: non è congelato
+    (0, False),
     (1, False),
 ])
 def test_calcola_congelato(minuti, congelato):
@@ -368,8 +368,8 @@ def test_completa_programma():
     
 @pytest.mark.parametrize("codice, quantita, data_limite, data_prevista, ritardo", [
     ("ART-004", 1000, date(2027, 1, 2), datetime(2027, 1, 4, 15, 25, tzinfo=ROMA), 2),
-    ("ART-004", 1000, date(2027, 1, 4), datetime(2027, 1, 4, 15, 25, tzinfo=ROMA), 0),   # finisce il giorno stesso
-    ("ART-004", 500, date(2027, 1, 20), datetime(2027, 1, 4, 13, 5, tzinfo=ROMA), 0),    # vale il lotto minimo
+    ("ART-004", 1000, date(2027, 1, 4), datetime(2027, 1, 4, 15, 25, tzinfo=ROMA), 0),
+    ("ART-004", 500, date(2027, 1, 20), datetime(2027, 1, 4, 13, 5, tzinfo=ROMA), 0),
     ("ART-004", 720, date(2027, 1, 20), datetime(2027, 1, 4, 13, 5, tzinfo=ROMA), 0),
     ("ART-001", 1500, date(2027, 1, 20), datetime(2027, 1, 4, 19, 35, tzinfo=ROMA), 0),
 ])
@@ -392,7 +392,7 @@ def test_calcola_data_articolo_inesistente():
     (None, date(2027, 1, 20), "quantità"),
     (0, date(2027, 1, 20), "quantità"),
     (-5, date(2027, 1, 20), "quantità"),
-    (1000, date(2026, 12, 27), "2026-12-27"),      # il messaggio dice quale data è passata
+    (1000, date(2026, 12, 27), "2026-12-27"),
 ])
 def test_calcola_data_parametri_errati(quantita, data_limite, messaggio):
     with pytest.raises(ValueError, match=messaggio):
@@ -407,3 +407,93 @@ def test_calcola_data_senza_scenario(monkeypatch):
     monkeypatch.setattr(manager, "get_scenario", lambda: None)
     with pytest.raises(ValueError, match="scenario"):
         function.calcola_data("ART-004", 1000, date(2027, 1, 20), PARTENZA)
+
+
+
+
+# Le caselle di una proposta
+
+@pytest.mark.parametrize("vecchio, nuovo, attesi", [
+    (1300, 1100, ("1300", "1100")),
+    (None, date(2027, 1, 20), (None, "2027-01-20")),
+    (None, None, (None, None)),
+])
+def test_crea_casella(vecchio, nuovo, attesi):
+    assert function.crea_casella("ORD-011", "ordine", "data_limite", vecchio, nuovo) == {
+        "record": "ORD-011", "tabella": "ordine", "colonna": "data_limite",
+        "valore_vecchio": attesi[0], "valore_nuovo": attesi[1]}
+
+
+def test_caselle_giacenza():
+    assert function.caselle_giacenza("ART-002", 1100) == [
+        {"record": "ART-002", "tabella": "magazzino", "colonna": "giacenza_mq",
+         "valore_vecchio": "1300", "valore_nuovo": "1100"}]
+
+
+def test_caselle_giacenza_invariata():
+    assert function.caselle_giacenza("ART-004", 200) == []
+
+
+@pytest.mark.parametrize("prefisso, numero, codice", [
+    ("ORD", 11, "ORD-011"),
+    ("PRG", 7, "PRG-007"),
+    ("ORD", 1000, "ORD-1000"),
+])
+def test_crea_codice(prefisso, numero, codice):
+    assert function.crea_codice(prefisso, numero) == codice
+
+
+@pytest.mark.parametrize("tipo, data_limite, data_attesa", [
+    ("LOTTO", date(2027, 1, 20), "2027-01-20"),
+    ("ROTAZIONE", None, None),
+])
+def test_caselle_ordine_nuovo(tipo, data_limite, data_attesa):
+    ordine = function.crea_ordine("ART-001", tipo, 1500, data_limite, posizione_programma=10)
+    caselle = function.caselle_ordine_nuovo(ordine, "ORD-011", "PRG-011")
+    assert [(casella["record"], casella["tabella"], casella["colonna"], casella["valore_nuovo"])
+            for casella in caselle] == [
+        ("ORD-011", "ordine", "codice_articolo", "ART-001"),
+        ("ORD-011", "ordine", "richiedente", tipo),
+        ("ORD-011", "ordine", "data_limite", data_attesa),
+        ("ORD-011", "ordine", "mq_richiesti", "1500"),
+        ("PRG-011", "programma_produzione", "codice_ordine", "ORD-011"),
+        ("PRG-011", "programma_produzione", "mq_da_produrre", "1500"),
+        ("PRG-011", "programma_produzione", "posizione_programma", "10"),
+    ]
+    assert all(casella["valore_vecchio"] is None for casella in caselle)
+
+
+@pytest.mark.parametrize("codice_ordine, quantita, attese", [
+    ("ORD-010", 1400, [("ORD-010", "ordine", "mq_richiesti", "2400", "1400"),
+                       ("PRG-010", "programma_produzione", "mq_da_produrre", "2400", "1400")]),
+    ("ORD-010", 2400, []),                                                  # non cambia niente
+    ("ORD-008", 720, [("ORD-008", "ordine", "mq_richiesti", "500", "720")]),   # 500 richiesti, già 720 da produrre
+])
+def test_caselle_ordine_modificato(codice_ordine, quantita, attese):
+    ordine = function.crea_ordine("ART-004", "ROTAZIONE", quantita, codice_ordine=codice_ordine)
+    caselle = function.caselle_ordine_modificato(ordine, manager.get_programma())
+    assert [tuple(casella.values()) for casella in caselle] == attese
+
+
+def test_caselle_posizioni():
+    programma = function.completa_programma(PARTENZA)
+    lotto = function.crea_ordine("ART-004", "LOTTO", 1000, date(2027, 1, 20))
+    sequenza = function.inserisci_lotto(lotto, programma)
+    caselle = function.caselle_posizioni(programma, sequenza)
+    assert [tuple(casella.values()) for casella in caselle] == [      # solo la ROTAZIONE, non il LOTTO nuovo
+        ("PRG-010", "programma_produzione", "posizione_programma", "10", "11")]
+
+
+def test_caselle_posizioni_due_rotazioni():
+    programma = [{"codice_ordine": f"ORD-00{posizione}", "codice_programma": f"PRG-00{posizione}",
+                  "tipo_ordine": tipo, "congelato": False, "posizione_programma": posizione}
+                 for posizione, tipo in enumerate(["LOTTO", "ROTAZIONE", "ROTAZIONE"], start=1)]
+    lotto = function.crea_ordine("ART-004", "LOTTO", 1000, date(2027, 1, 20))
+    caselle = function.caselle_posizioni(programma, function.inserisci_lotto(lotto, programma))
+    assert [(casella["record"], casella["valore_vecchio"], casella["valore_nuovo"]) for casella in caselle] == [
+        ("PRG-002", "2", "3"), ("PRG-003", "3", "4")]
+
+
+def test_caselle_posizioni_invariate():
+    programma = manager.get_programma()
+    assert function.caselle_posizioni(programma, programma) == []
