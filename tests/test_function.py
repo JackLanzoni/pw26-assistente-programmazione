@@ -497,3 +497,28 @@ def test_caselle_posizioni_due_rotazioni():
 def test_caselle_posizioni_invariate():
     programma = manager.get_programma()
     assert function.caselle_posizioni(programma, programma) == []
+
+
+
+
+@pytest.mark.parametrize("codice, quantita, totale", [
+    ("ART-002", 200, 1),        # solo la giacenza
+    ("ART-002", 500, 8),        # giacenza e ROTAZIONE nuova
+    ("ART-004", 1000, 10),      # LOTTO nuovo, ROTAZIONE ridotta e spostata
+    ("ART-001", 1500, 8),       # LOTTO nuovo, ROTAZIONE di un altro articolo spostata
+])
+def test_prepara_caselle(codice, quantita, totale):
+    calcolo = function.calcola_produzione_articolo(codice, quantita, DOMANI)
+    assert len(function.prepara_caselle(calcolo)) == totale
+
+
+def test_prepara_caselle_lotto_e_rotazione():
+    calcolo = function.calcola_produzione_articolo("ART-004", 1000, DOMANI)
+    caselle = function.prepara_caselle(calcolo)
+    nuove = {casella["record"] for casella in caselle if casella["colonna"] in ("codice_articolo", "codice_ordine")}
+    assert nuove == {"ORD-011", "PRG-011"}      # codici mai usati
+    assert {(casella["record"], casella["colonna"], casella["valore_vecchio"], casella["valore_nuovo"])
+            for casella in caselle if casella["record"] in ("ORD-010", "PRG-010")} == {
+        ("ORD-010", "mq_richiesti", "2400", "1400"),
+        ("PRG-010", "mq_da_produrre", "2400", "1400"),
+        ("PRG-010", "posizione_programma", "10", "11")}

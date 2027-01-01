@@ -563,3 +563,23 @@ def caselle_posizioni(programma: list[dict], sequenza: list[dict])-> list[dict]:
                                         riga['posizione_programma'], 
                                         nuova))
     return caselle
+
+def prepara_caselle(calcolo: dict) -> list[dict]:
+    """Restituisce tutte le caselle di una proposta, a partire dal risultato di calcola_produzione_articolo. Gestisce un solo ordine nuovo per volta. Non scrive niente."""
+    numeri = manager.get_ultimi_numeri()
+    programma = completa_programma()
+    caselle = caselle_giacenza(calcolo['codice_articolo'], calcolo['giacenza_mq'])
+    for ordine in calcolo['ordini']:
+        if ordine['codice_ordine'] is None:
+            caselle += caselle_ordine_nuovo(ordine, 
+                                            crea_codice('ORD', 
+                                                        numeri['ordine'] + 1),
+                                            crea_codice('PRG', 
+                                                        numeri['programma_produzione'] + 1)
+                                            )
+            if ordine['tipo_ordine'] == 'LOTTO':
+                sequenza = inserisci_lotto(ordine, programma)
+                caselle += caselle_posizioni(programma, sequenza)
+        else:
+            caselle += caselle_ordine_modificato(ordine, programma)
+    return caselle
