@@ -228,3 +228,70 @@ def get_ultimi_numeri() -> dict:
                     (SELECT COALESCE(MAX(substring(codice_identificativo FROM '[0-9]+$')::int), 0) FROM log_modifica_database) AS log_modifica_database
             """
         ).fetchone()
+
+def insert_proposta(causa, azione, caselle):
+    """
+    Registra una proposta in attesa della decisione del Supervisore. Non cambia i dati di produzione.
+
+    Ritorna un dizionario con le chiavi "codice_proposta", "causa", "data_modifica".
+    """
+    numeri = get_ultimi_numeri()
+    codice_proposta = f"LOG-{numeri['log_sistema'] + 1:03d}"
+    try:
+        with _connect() as connection:
+            proposta = connection.execute(
+                """
+                INSERT INTO log_sistema(codice_identificativo,
+                                        utente,
+                                        causa,
+                                        descrizione,
+                                        visualizzazione,
+                                        accettazione,
+                                        data_modifica
+                )
+                VALUES ( %s,
+                        (SELECT codice_identificativo FROM utente WHERE ruolo = 'MODELLO'), 
+                        %s, 
+                        %s, 
+                        FALSE, 
+                        FALSE, 
+                        now()
+                )
+                RETURNING codice_identificativo AS codice_proposta, causa, data_modifica
+                """,
+                (codice_proposta, causa, azione)
+            ).fetchone()
+            for numero, casella in enumerate(caselle, start=numeri['log_modifica_database'] + 1):
+                connection.execute(
+                    """
+                    INSERT INTO log_modifica_database (
+                        codice_identificativo, 
+                        record, 
+                        tabella,
+                        colonna,
+                        valore_vecchio,
+                        valore_nuovo,
+                        codice_id_log
+                    )
+                    VALUES (
+                        %s, 
+                        %s,
+                        %s,
+                        %s,
+                        %s,
+                        %s,
+                        %s
+                    )
+                    """,
+                    (f"MOD-{numero:03d}",
+                    casella['record'],
+                    casella['tabella'],
+                    casella['colonna'],
+                    casella['valore_vecchio'],
+                    casella['valore_nuovo'],
+                    codice_proposta
+                    )
+                )
+            return proposta
+    except psycopg.errors.UniqueViolation as errore:
+        raise ValueError("C'è già una proposta in attesa: va accettata o rifiutata prima di registrarne un'altra") from errore
