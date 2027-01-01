@@ -10,6 +10,8 @@
     "cerca_articoli_per_nome": true,
     "leggi_articolo": true,
     "calcola_produzione_articolo": true,
-    "calcola_data": true
+    "calcola_data": true,
+    "calcola_data": true,
+    "scrivi_proposta": false
   }
 }

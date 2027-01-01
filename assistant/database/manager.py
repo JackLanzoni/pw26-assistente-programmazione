@@ -229,7 +229,7 @@ def get_ultimi_numeri() -> dict:
             """
         ).fetchone()
 
-def insert_proposta(causa, azione, caselle):
+def insert_proposta(causa: str, azione: str, caselle: list[dict]):
     """
     Registra una proposta in attesa della decisione del Supervisore. Non cambia i dati di produzione.
 

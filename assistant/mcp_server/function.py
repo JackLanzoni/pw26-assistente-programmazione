@@ -583,3 +583,14 @@ def prepara_caselle(calcolo: dict) -> list[dict]:
         else:
             caselle += caselle_ordine_modificato(ordine, programma)
     return caselle
+
+def scrivi_proposta(codice_articolo: str, quantita_mq: int, data_limite: date):
+    """Calcola come coprire una richiesta di materiale e la registra come proposta in attesa. Ritorna un dizionario con le chiavi "codice_proposta", "causa", "data_modifica", "azione", "modifica_database". Non cambia i dati di produzione."""
+    calcolo = calcola_produzione_articolo(codice_articolo, quantita_mq, data_limite)
+    caselle = prepara_caselle(calcolo)
+    proposta = manager.insert_proposta('richiesta_materiale', 
+                                       calcolo['azione'], 
+                                       caselle)
+    proposta['azione'] = calcolo['azione']
+    proposta['modifica_database'] = caselle
+    return proposta

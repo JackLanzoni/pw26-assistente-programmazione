@@ -91,3 +91,15 @@ def test_calcola_data_parametri_errati(parametri, messaggio):
     validi = {"codice_articolo": "ART-004", "quantita_mq": 1000, "data_limite": str(date.today() + timedelta(days=1))}
     with pytest.raises(ToolExecutionError, match=messaggio):
         chiama("calcola_data", validi | parametri)
+
+# Solo casi che non scrivono: il server è un altro processo e qui non si può annullare. Il resto è in test_proposta.py
+
+@pytest.mark.parametrize("parametri, messaggio", [
+    ({"codice_articolo": "ART-999"}, "ART-999 non esiste"),
+    ({"data_limite": "2026-01-20"}, "La data limite è passata"),
+    ({"quantita_mq": 0}, "quantità"),
+])
+def test_scrivi_proposta_parametri_errati(parametri, messaggio):
+    validi = {"codice_articolo": "ART-004", "quantita_mq": 1000, "data_limite": str(date.today() + timedelta(days=1))}
+    with pytest.raises(ToolExecutionError, match=messaggio):
+        chiama("scrivi_proposta", validi | parametri)

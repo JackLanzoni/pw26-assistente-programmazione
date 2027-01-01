@@ -11,7 +11,7 @@ from assistant.mcp_server import function
 
 server = MCPServer("pw26")
 SOLA_LETTURA = ToolAnnotations(read_only_hint=True)
-
+SCRITTURA = ToolAnnotations(read_only_hint=False, destructive_hint=False)
 
 @server.tool(annotations=SOLA_LETTURA)
 def calcola_riempimento() -> dict:
@@ -69,5 +69,14 @@ def calcola_data(codice_articolo: str, quantita_mq: int, data_limite: date) -> d
         raise ToolError(str(errore)) from errore
 
 
+@server.tool(annotations=SCRITTURA)
+def scrivi_proposta(codice_articolo: str, quantita_mq: int, data_limite: date) -> dict:
+    """Registra come proposta in attesa il modo di coprire una richiesta di materiale: il Supervisore la vedrà e deciderà se accettarla. È l'ultimo tool da chiamare, dopo calcola_produzione_articolo e, se tra gli ordini c'è un LOTTO, dopo calcola_data. Usalo per ogni richiesta di materiale di cui conosci articolo, quantità e data limite, senza chiedere conferma: la conferma è la decisione del Supervisore sulla proposta. Passa la quantità chiesta dal Supervisore, non quella del LOTTO, e la stessa data limite: il calcolo lo rifà il tool. Non usarlo per una domanda che non chiede materiale. Non cambia né il programma né la giacenza."""
+    try:
+        proposta = function.scrivi_proposta(codice_articolo, quantita_mq, data_limite)
+        proposta['data_modifica'] = proposta['data_modifica'].strftime('%Y-%m-%d %H:%M')
+        return proposta
+    except ValueError as errore:
+        raise  ToolError(str(errore)) from errore
 if __name__ == "__main__":
     server.run()

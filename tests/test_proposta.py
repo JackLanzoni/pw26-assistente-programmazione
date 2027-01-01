@@ -3,9 +3,11 @@ from contextlib import contextmanager
 
 import psycopg
 import pytest
-
+import json
+from mcp.server.mcpserver.exceptions import ToolError
 from assistant.database import manager
-
+from datetime import date, datetime, timedelta
+from assistant.mcp_server import function, tool
 
 @pytest.fixture
 def connessione(monkeypatch):
@@ -81,3 +83,38 @@ def test_3_una_sola_proposta_in_attesa(connessione):
         manager.insert_proposta("richiesta_materiale", "Seconda.", [GIACENZA])
     righe = connessione.execute("SELECT descrizione FROM log_sistema").fetchall()
     assert righe == [{"descrizione": "Prima."}]
+
+
+# 4. function.scrivi_proposta: dalla richiesta al log
+
+DOMANI = date.today() + timedelta(days=1)
+
+
+@pytest.mark.parametrize("codice, quantita, totale", [
+    ("ART-002", 200, 1), ("ART-002", 500, 8), ("ART-004", 1000, 10), ("ART-001", 1500, 8)])
+def test_4_scrivi_proposta(connessione, codice, quantita, totale):
+    proposta = function.scrivi_proposta(codice, quantita, DOMANI)
+    assert set(proposta) == {"codice_proposta", "causa", "data_modifica", "azione", "modifica_database"}
+    assert (proposta["codice_proposta"], proposta["causa"]) == ("LOG-001", "richiesta_materiale")
+    riga = connessione.execute("SELECT descrizione FROM log_sistema").fetchone()
+    assert riga["descrizione"] == proposta["azione"]
+    assert len(proposta["modifica_database"]) == totale
+    assert manager.get_ultimi_numeri()["log_modifica_database"] == totale
+
+
+@pytest.mark.parametrize("codice, quantita, messaggio", [
+    ("ART-999", 500, "ART-999"), ("ART-002", 0, "quantità")])
+def test_4_parametri_errati(connessione, codice, quantita, messaggio):
+    with pytest.raises(ValueError, match=messaggio):
+        function.scrivi_proposta(codice, quantita, DOMANI)
+    assert manager.get_ultimi_numeri()["log_sistema"] == 0
+
+
+# 5. Il tool, chiamato senza passare dal server
+
+def test_5_tool_scrivi_proposta(connessione):
+    proposta = tool.scrivi_proposta("ART-004", 1000, DOMANI)
+    datetime.strptime(proposta["data_modifica"], "%Y-%m-%d %H:%M")
+    json.dumps(proposta)
+    with pytest.raises(ToolError, match="in attesa"):
+        tool.scrivi_proposta("ART-002", 200, DOMANI)
