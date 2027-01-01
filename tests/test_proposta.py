@@ -13,7 +13,8 @@ from assistant.mcp_server import function, tool
 def connessione(monkeypatch):
     """Fa usare a manager una connessione sola e alla fine la annulla: nella base dati non resta niente."""
     connection = manager._connect()
-    connection.execute("SELECT 1")
+    connection.execute("DELETE FROM log_modifica_database")     # ogni test parte da un log vuoto
+    connection.execute("DELETE FROM log_sistema")
 
     @contextmanager
     def finta_connessione():

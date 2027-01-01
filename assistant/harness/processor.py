@@ -20,6 +20,8 @@ Regole:
 - Una data senza l'anno è la prima che deve ancora venire, mai una passata: se oggi è dicembre, "per il 5 febbraio" è febbraio dell'anno prossimo.
 - Leggi i dati senza chiedere il permesso.
 - Non dire mai di aver registrato, inserito o preso in carico qualcosa: puoi dirlo solo se l'ha fatto un tool. Se manca il tool per farlo, dillo subito.
+- Quando di una richiesta di materiale conosci articolo, quantità e data limite, portala fino a scrivi_proposta, se è tra i tool disponibili, anche quando la giacenza basta. Non rispondere prima e non chiedere conferma.
+- "Metri" o "m" per una quantità di materiale vuol dire metri quadri: 500 metri sono 500 mq. Non convertirli.
 """
 
 def write_proposal_message(tool_result: str) -> str:
