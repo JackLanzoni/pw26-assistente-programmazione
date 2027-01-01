@@ -8,6 +8,7 @@ from assistant.harness.adapter import Message, ModelError
 from assistant.harness.client import ToolExecutionError
 from datetime import datetime
 from zoneinfo import ZoneInfo
+import json
 
 SYSTEM_PROMPT = """Sei l'assistente alla programmazione della produzione di una ceramica. Parli con il Supervisore della programmazione, in italiano.
 Oggi è il {oggi}.
@@ -20,6 +21,11 @@ Regole:
 - Leggi i dati senza chiedere il permesso.
 - Non dire mai di aver registrato, inserito o preso in carico qualcosa: puoi dirlo solo se l'ha fatto un tool. Se manca il tool per farlo, dillo subito.
 """
+
+def write_proposal_message(tool_result: str) -> str:
+    risultato = json.loads(tool_result)
+    return f"Proposta {risultato['codice_proposta']} registrata, in attesa della tua decisione. {risultato['azione']}"
+
 
 class CycleStopped(Exception):
     """Il ciclo si ferma prima di arrivare a una risposta. Il testo dice perché."""
@@ -77,6 +83,12 @@ class Processor:
                     tool_result = await self._client.call_tool(call.name, call.arguments)
                     self._messages.append(Message("tool", tool_result, tool_call_id=call.id))
                     self._logger.write_tool_result(call.name, tool_result)
+                    # se il tool appena eseguito è scrivi_proposta:
+                    if call.name == "scrivi_proposta":
+                        testo = write_proposal_message(tool_result)
+                        self._messages.append(Message("assistant", testo))
+                        self._logger.write_end_request("proposta registrata")
+                        return testo
                 iteration += 1
         except (CycleStopped, ModelError, ToolExecutionError) as error:
             # STATO: arresto del ciclo

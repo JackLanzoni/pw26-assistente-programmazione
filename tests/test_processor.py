@@ -202,3 +202,43 @@ def test_6_log_del_limite(tmp_path):
     processor = prepara(tmp_path, FakeAdapter(chiede(RIEMPIMENTO)), FakeClient(), max_iterations=1)
     chiedi(processor)
     assert [riga["event"] for riga in leggi_log(processor)[-2:]] == ["tool_call", "request_end"]
+
+
+# 7. SCELTA: proposta registrata. Il ciclo finisce e il messaggio lo scrive il codice
+
+AZIONE = "La giacenza copre la richiesta di 200 mq."
+PROPOSTA = ToolCall("call_5", "scrivi_proposta", "{}", {})
+REGISTRATA = json.dumps({"codice_proposta": "LOG-001", "causa": "richiesta_materiale", "azione": AZIONE,
+                         "data_modifica": "2027-01-01 15:00", "modifica_database": []})
+
+
+def prepara_proposta(tmp_path, adapter, client):
+    processor = prepara(tmp_path, adapter, client)
+    processor._tools.append(ToolDefinition("scrivi_proposta", "", {"type": "object", "properties": {}}))
+    return processor
+
+
+def test_7_la_proposta_chiude_il_ciclo(tmp_path):
+    adapter = FakeAdapter(chiede(PROPOSTA), risponde("Ho inserito tutto a programma!"))
+    processor = prepara_proposta(tmp_path, adapter, FakeClient(REGISTRATA))
+    messaggio = chiedi(processor)
+    assert "LOG-001" in messaggio and AZIONE in messaggio
+    assert len(adapter.received) == 1           # dopo la registrazione il modello non parla più
+    assert processor.closed is False            # dopo un rifiuto si continua nella stessa sessione
+    assert json.loads(leggi_log(processor)[-1]["content"])["reason"] == "proposta registrata"
+
+
+def test_7_la_conversazione_resta_ordinata(tmp_path):
+    adapter = FakeAdapter(chiede(PROPOSTA), risponde("Va bene"))
+    processor = prepara_proposta(tmp_path, adapter, FakeClient(REGISTRATA))
+    messaggio = chiedi(processor)
+    chiedi(processor, "Fai 300")
+    assert [message.role for message in adapter.received[1]] == ["user", "assistant", "tool", "assistant", "user"]
+    assert adapter.received[1][3].text == messaggio
+
+
+def test_7_registrazione_fallita(tmp_path):
+    client = FakeClient(ToolExecutionError("C'è già una proposta in attesa"))
+    processor = prepara_proposta(tmp_path, FakeAdapter(chiede(PROPOSTA)), client)
+    assert "in attesa" in chiedi(processor)
+    assert processor.closed is True
