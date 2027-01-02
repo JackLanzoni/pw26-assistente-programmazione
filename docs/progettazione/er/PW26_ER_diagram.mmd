@@ -15,7 +15,7 @@ Formato {
 }
 Pressa_Scheda {
     CHAR codice_identificativo PK
-    INT spessore "G4"
+    DECIMAL spessore "G4"
     TEXT impostazioni_pressa
     CHAR tampone FK
     CHAR terra FK
@@ -119,11 +119,11 @@ Log_Modifica_Database {
 
 Log_Sistema {
     CHAR codice_identificativo PK
-    CHAR utente "L4, L5, L9"
-    CHAR causa "L5"
+    CHAR utente FK "L4"
+    CHAR causa "L5, L9"
     TEXT descrizione
-    BOOL? visualizzazione "G2, L1, L2, L3, L4, L8, L9"
-    BOOL? accettazione "G2, L1, L2, L3, L4, L8, L9"
+    BOOL visualizzazione "G2, L1, L8, L9"
+    BOOL accettazione "G2, L1, L8, L9"
     CHAR data_modifica "G3"
     CHAR? data_accettazione "G3, L4, L8"
 }
@@ -163,44 +163,44 @@ Giorno_festivo }o..|| Scenario_produttivo : codice_scenario_produttivo
 Utente {
     CHAR codice_identificativo PK
     VARCHAR nome_utente UK "A1"
-    VARCHAR hash_password "A2"
-    CHAR ruolo "A3"
+    VARCHAR? hash_password "A2"
+    CHAR ruolo "A2, A3"
 }
+
+Log_Sistema }o..|| Utente : utente
 
 Vincoli_di_integrita {
     G1 database "Una chiave primaria CHAR non deve essere vuota (NOT NULL)"
-    G2 database "Un BOOL vale 0 o 1; NULL solo se il tipo ha ?"
-    G3 aperto "Date e ore in ISO 8601, con gli zeri davanti e sempre nello stesso fuso"
+    G2 database "Un BOOL non è mai NULL"
+    G3 database "Date e ore nei tipi DATE, TIME e TIMESTAMPTZ, con il fuso Europe/Rome"
     G4 database "Misure, quantità, minuti e pezzi al minuto non sono negativi"
     T1 database "tipo: attiva, disattiva, cambio, accidentale"
     T2 database "attributo: nome di una colonna di confronto"
     T3 database "Una riga con tipo disattiva ha zero minuti"
     O1 database "richiedente: LOTTO, ROTAZIONE, FERMO"
     O2 database "data_limite vuota se e solo se l'ordine è una ROTAZIONE o un FERMO"
-    O3 codice "Al massimo una ROTAZIONE a programma per articolo"
+    O3 database "Al massimo una ROTAZIONE a programma per articolo"
     O4 database "Al massimo una riga di programma per ordine (UK su codice_ordine)"
-    O5 codice "Ogni ordine ha la sua riga di programma"
-    O6 codice_o_trigger "mq_da_produrre non minore di mq_richiesti dell'ordine"
+    O5 database "Ogni ordine ha la sua riga di programma (trigger)"
+    O6 database "mq_da_produrre non minore di mq_richiesti dell'ordine (trigger)"
     O7 database "posizione_programma unica, controllata alla fine della transazione"
     O8 database "codice_articolo è 000 se e solo se l'ordine è un FERMO"
     L1 database "Vietato visualizzazione = FALSE con accettazione = TRUE"
-    L2 database "I due BOOL sono tutti e due NULL o tutti e due valorizzati"
-    L3 codice "I due BOOL sono NULL se e solo se la riga non ha caselle"
-    L4 database_o_codice "Al massimo una proposta in attesa per utente"
-    L5 aperto "utente e causa da elenchi chiusi"
-    L6 database "tabella e colonna sono nomi dello schema"
+    L4 database "Al massimo una proposta in attesa per utente"
+    L5 database "causa da un elenco chiuso"
+    L6 database "tabella e colonna sono nomi dello schema, esclusi utenti e log (trigger)"
     L7 nessuno "record non garantito: per gli inserimenti in attesa la riga non esiste"
     L8 database "data_accettazione solo se visualizzazione = TRUE; accettazione = TRUE solo con data_accettazione"
-    L9 database "Una riga del PROAD ha visualizzazione e accettazione TRUE"
+    L9 database "Un cambio di scenario o una modifica manuale nasce con visualizzazione e accettazione TRUE"
     S1 database "Un solo scenario TRUE: attivarne uno spegne quello in vigore (trigger)"
     S2 database "Un nuovo scenario nasce con attivata = TRUE (DEFAULT)"
     S3 database "Un solo giorno della settimana per scenario (UNIQUE su due colonne)"
     S4 database "Una data festiva una sola volta per scenario (UNIQUE su due colonne)"
     S5 database "giorno_settimana: uno dei sette giorni"
-    S6 codice_o_trigger "numero_turni × durata_turno_minuti ≤ 1440"
+    S6 database "numero_turni × durata_turno_minuti ≤ 1440 (trigger)"
     S7 codice "Un giorno mancante vale zero turni"
-    S8 aperto "soglia_riempimento_programma_minuti > orizzonte_congelato_minuti"
+    S8 database "soglia_riempimento_programma_minuti > orizzonte_congelato_minuti"
     A1 database "nome_utente non vuoto e unico (UK)"
-    A2 database "hash_password contiene un hash Argon2id, mai la password in chiaro"
-    A3 database "ruolo: SUPERVISORE, PRODUZIONE"
+    A2 database "hash_password contiene un hash Argon2id, mai la password in chiaro; è NULL solo per il ruolo MODELLO"
+    A3 database "ruolo: SUPERVISORE, PRODUZIONE, MODELLO"
 }

@@ -22,7 +22,8 @@ stateDiagram
     controllo --> arresto: [iterazioni = massimo]
     controllo --> tool: [else]
 
-    tool --> modello: tutti eseguiti / iterazioni + 1
+    tool --> testo: [proposta registrata]
+    tool --> modello: tutti eseguiti [else] / iterazioni + 1
     tool --> arresto: errore del tool o tempo scaduto
 
     testo --> [*]: / traccia la fine
@@ -54,6 +55,9 @@ prova:
         per ogni chiamata nella risposta:
             risultato ← esegui il tool (nome, parametri)
             aggiungi il risultato alla conversazione
+            se il tool è scrivi_proposta:                                       (R-05)
+                traccia la fine
+                restituisci il messaggio sulla proposta registrata
         iterazioni ← iterazioni + 1
 
 se il ciclo è arrestato, il modello non risponde o un tool fallisce:            (F-09, R-06)

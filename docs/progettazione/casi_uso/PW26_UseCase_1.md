@@ -38,7 +38,5 @@ Il Commerciale chiede al Supervisore una quantità di un articolo entro una data
 - **5b**. La giacenza copre la richiesta, il residuo scende sotto la giacenza minima e a programma non c'è una ROTAZIONE che basti a ripristinarla: oltre alla riduzione della giacenza, il sistema prepara l'inserimento di una ROTAZIONE, oppure la correzione della quantità di quella esistente, e riprende dal passo 7.
 - **5c**. La giacenza non copre la richiesta, ma la ROTAZIONE a programma basta a coprirla: il sistema prepara la ripartizione di una parte della ROTAZIONE in un nuovo LOTTO e riprende dal passo 6.
 - **6a**. La data prevista supera la data limite: il sistema lo segnala nella proposta e riprende dal passo 7.
-- **9a**. Il Supervisore rifiuta la proposta: il sistema registra il rifiuto e gli chiede cosa cambiare.
-  - **9a1**. Il Supervisore dà indicazioni su cosa cambiare: il sistema prepara una nuova proposta tenendone conto e riprende dal passo 7.
-  - **9a2**. Il Supervisore annulla e procede manualmente: il programma resta invariato, la giacenza non viene cambiata.
+- **9a**. Il Supervisore rifiuta la proposta: il sistema registra il rifiuto, programma e giacenza restano invariati e il caso d'uso termina. Il Supervisore può scrivere una nuova richiesta o procedere manualmente.
 - **10a**. L'applicazione delle modifiche non riesce: il sistema lo segnala, la proposta resta in attesa e si riprende dal passo 9

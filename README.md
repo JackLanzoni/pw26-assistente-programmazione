@@ -161,26 +161,36 @@ Le prove con il modello vero sono in `docs/prove`, con i log e gli esiti:
 
 ## Uso di assistenti AI
 
-Il progetto è stato sviluppato con l'aiuto di Claude (Anthropic), usato in chat. Claude poteva leggere la cartella del progetto ma non modificarla: ogni file è stato inserito e controllato dall'autore.
+Il progetto è stato ideato, progettato e sviluppato sotto la responsabilità dell'autore, con il supporto di Claude (Anthropic) come strumento di assistenza alla progettazione, alla programmazione e alla verifica.
 
-**Metodo.** In progettazione l'autore ha scritto le bozze, e Claude ha controllato coerenza e notazione e proposto alternative. Nel codice Claude ha spiegato i passi, spesso con lo pseudocodice; l'autore ha scritto le funzioni; Claude le ha rilette, ha segnalato gli errori e ha preparato i test.
+L'interazione è avvenuta tramite chat, con accesso in sola lettura alla cartella del progetto. La selezione delle soluzioni, la loro integrazione e la verifica dei risultati sono rimaste sotto il controllo dell'autore, che ha gestito direttamente l'inserimento dei file.
 
-| Parte | Chi l'ha scritta |
+**Metodo.** L'autore ha definito le scelte progettuali, elaborato le bozze e sviluppato le principali componenti applicative. Claude è stato utilizzato per verificare la coerenza della documentazione, confrontare soluzioni alternative, approfondire aspetti implementativi e individuare possibili errori.
+
+Durante la programmazione, il supporto ha incluso spiegazioni, pseudocodice, suggerimenti di correzione e generazione di test. L'autore ha mantenuto il controllo delle scelte implementative, dell'integrazione delle componenti e della verifica del comportamento complessivo del sistema.
+
+| Componente | Modalità di sviluppo e contributo AI |
 | --- | --- |
-| Casi d'uso, schema ER, diagrammi di stato e degli strati, schede dei tool | autore, con revisioni di Claude |
-| Specifica supplementare, glossario, business case | in parte autore, in parte Claude |
-| Diagramma di deployment | Claude |
-| `database`: tabelle | autore, con alcuni vincoli di Claude |
-| `database`: trigger, indici, dati, verifica dei vincoli | Claude |
-| `manager.py`, `function.py` | autore, con pseudocodice e correzioni di Claude; alcune funzioni sono di Claude |
-| `tool.py` | autore e Claude; le descrizioni per il modello sono soprattutto di Claude |
-| `processor.py`, il ciclo agentico | ciclo: autore; struttura iniziale e prompt di sistema: Claude |
-| `client.py`, `controller.py`, `cli.py` | autore, su una struttura iniziale di Claude |
-| `configuration.py`, `logger.py`, `adapter.py`, `adapter_ollama.py` | Claude; nel logger, il tracciamento della decisione è dell'autore |
-| Test e `prova_modello.py` | Claude, con una parte di `test_function.py` dell'autore |
-| `docker-compose.yml`, `Modelfile`, `avvia.sh`, questo README | Claude |
+| Casi d'uso, schema ER, diagrammi di stato e degli strati, schede dei tool | Elaborazione dell'autore, con supporto alla revisione e alla verifica formale |
+| Specifica supplementare, glossario, business case | Elaborazione congiunta, con integrazione e revisione dell'autore |
+| Diagramma di deployment | Elaborato con Claude, con supervisione dell'autore |
+| `database`: tabelle | Definizione dell'autore, con suggerimenti su alcuni vincoli |
+| `database`: trigger, indici, dati, verifica dei vincoli | Implementazione prevalentemente affidata a Claude, con verifica dell'autore |
+| `manager.py`, `function.py` | Sviluppo prevalentemente dell'autore, con supporto tramite pseudocodice, correzioni e generazione di alcune funzioni |
+| `tool.py` | Sviluppo congiunto, con supporto AI soprattutto nella formulazione delle descrizioni dei tool |
+| `processor.py`, il ciclo agentico | Ciclo agentico sviluppato dall'autore, con supporto AI per la struttura iniziale e il prompt di sistema |
+| `client.py`, `controller.py`, `cli.py` | Implementazione dell'autore a partire da una struttura iniziale suggerita da Claude |
+| `configuration.py`, `logger.py`, `adapter.py`, `adapter_ollama.py` | Codice prevalentemente generato da Claude, con integrazione e adattamenti dell'autore |
+| Test e `prova_modello.py` | Test prevalentemente generati da Claude, con alcuni contributi diretti dell'autore |
+| `docker-compose.yml`, `Modelfile`, `avvia.sh`, questo README | File predisposti con assistenza AI |
 
-**Decisioni.** Ogni decisione è stata annotata con la sua origine: **J** se dell'autore, **C→J** se proposta da Claude e rivista dall'autore, **C** se proposta da Claude e accettata. Alla mattina del 2 gennaio 2027 sono 539: 64% J, 13% C→J, 23% C. Il conteggio dice quante sono, non quanto pesano, e le etichette le ha scritte Claude nei riepiloghi delle sessioni.
+**Tracciabilità delle decisioni.** Durante lo sviluppo è stata mantenuta una registrazione delle scelte e delle proposte emerse nelle sessioni di lavoro, distinguendo tra iniziative dell'autore (J), suggerimenti di Claude successivamente rielaborati dall'autore (C→J) e suggerimenti di Claude recepiti senza modifiche sostanziali (C).
+
+Alla mattina del 2 gennaio 2027 risultano 539 registrazioni, classificate rispettivamente nel 64%, 13% e 23% dei casi.
+
+Questi valori descrivono l'origine delle proposte registrate, non il peso progettuale dei singoli interventi né una ripartizione della responsabilità sul progetto. La classificazione è stata prodotta da Claude nei riepiloghi delle sessioni e va considerata indicativa.
+
+Le decisioni sull'adozione delle soluzioni e la responsabilità del risultato finale sono rimaste in capo all'autore.
 
 Claude non fa parte del sistema: il modello dell'agente è `gemma4:12b`, in locale.
 

@@ -5,14 +5,16 @@ stateDiagram-v2
     state "Inserisci richiesta in linguaggio naturale" as inserisci
     state "Ciclo agentico" as ciclo
     state question1 <<choice>> %% Risposta solo testuale?
-    state question2 <<choice>> %% Necessita di replica?
+    state avvio <<choice>> %% Proposta rimasta in attesa?
     state "Proposta sottoposta al Supervisore" as risposta
     state "Chiusura della sessione" as close
     state "Modifica il programma" as modifica
-    state "Chiedi cosa cambiare nella proposta" as emenda
-    [*] --> start
+    [*] --> avvio
+    avvio --> view: [proposta in attesa]
+    avvio --> start: [else]
     start --> inserisci
     inserisci --> ciclo: inserisciTesto(testo)
+    inserisci --> close: annullaSessione()
     state ciclo {
         state "Attesa della risposta del modello" as valutazione
         state iterazione <<choice>>
@@ -23,8 +25,8 @@ stateDiagram-v2
         valutazione --> formulazione: [risposta testuale]
         valutazione --> iterazione: [richiesta di tool]
         valutazione --> errore: after(tempo massimo)
-        iterazione --> tool: [iterazioni < massimo]
-        iterazione --> errore: [else]
+        iterazione --> errore: [tool non disponibile, parametri errati o iterazioni = massimo]
+        iterazione --> tool: [else]
         tool --> valutazione: [else] / iterazioni + 1
         tool --> errore: [errore del tool]
         tool --> errore: after(tempo massimo)
@@ -32,10 +34,8 @@ stateDiagram-v2
     }
     errore --> close: / mostra il motivo dell'arresto
     formulazione --> question1
-    question1 --> question2: [solo testo]
-    question1 --> view: [else] 
-    question2 --> inserisci: [chiarimento]
-    question2 --> close: [else]
+    question1 --> inserisci: [solo testo]
+    question1 --> view: [else]
     state "Visualizza la proposta" as view
     view --> risposta: visualizzaProposta(proposta)
     risposta --> modifica: accettaProposta(proposta)
@@ -43,13 +43,13 @@ stateDiagram-v2
     modifica --> esito
     esito --> close: [modifiche applicate]
     esito --> risposta: [else] / mostra il motivo del fallimento
-    risposta --> emenda: rifiutaProposta(proposta)
-    emenda --> close: annullaSessione() 
-    emenda --> ciclo: inserisciTesto(testo)
+    risposta --> close: rifiutaProposta(proposta) / registra il rifiuto
     close --> [*]
 ```
 
-Il ramo [else] di question2 copre le risposte senza proposta e senza domanda: il fuori ambito (UC1 3b, UC2 3b, UC3 1b, UC4 1b; in UC6 è 2b) e le risposte che informano soltanto (UC4 3a e 4a).
+Dopo una risposta di solo testo la sessione resta aperta: il sistema non distingue una domanda di chiarimento (UC1 3a) da un fuori ambito (UC1 3b) o da una risposta che informa soltanto (UC4 3a). La chiude il Supervisore con `annullaSessione()`, il comando `nuova` della riga di comando.
+
+Dopo ogni decisione sulla proposta la sessione si chiude, sia con l'accettazione sia con il rifiuto. Chiusa una sessione, la riga di comando ne apre un'altra.
 
 # Diagramma di stato per la proposta nel log
 ```mermaid

@@ -25,14 +25,8 @@ sequenceDiagram
             end
         else Supervisore rifiuta la proposta
             user ->> sys: "rifiutaProposta(proposta)"
-            sys -->> user: "Il sistema chiede cosa cambiare nella proposta"
-            alt Supervisore dà indicazioni
-                user ->> sys: "inserisciTesto(testo)"
-                Note over user, sys: Riprende dal loop
-            else Supervisore annulla
-                user ->> sys: "annullaSessione()"
-                Note over user, sys: Finisce il caso d'uso, il Supervisore procede manualmente
-            end
+            sys -->> user: "Il sistema registra il rifiuto: il programma non cambia"
+            Note over user, sys: Finisce il caso d'uso.<br/>Il Supervisore può scrivere una nuova richiesta<br/>o procedere manualmente
         end
     else La richiesta è ambigua
         sys -->> user: "La richiesta è ambigua e sono richiesti chiarimenti"
@@ -46,8 +40,8 @@ sequenceDiagram
 
 |Operazione|Parametri|Risposta|Passi di UC1|Passa dal modello|
 |---|---|---|---|---|
-|`inserisciTesto(testo)`|`testo`: il testo che il Supervisore passa al sistema: la richiesta, la risposta a un chiarimento o le indicazioni dopo un rifiuto | la proposta, con le modifiche, il prospetto del nuovo programma e la data prevista; in 6a segnala che la data limite non è rispettata; la domanda di chiarimento (3a); l'avviso di fuori ambito (3b); l'errore (4a).| 2-7, estensioni 3a, 3b, 4a, 5a–5c, 6a e 9a1 | Sì, avvia ciclo agentico |
+|`inserisciTesto(testo)`|`testo`: il testo che il Supervisore passa al sistema: la richiesta o la risposta a un chiarimento | la proposta, con le modifiche, il prospetto del nuovo programma e la data prevista; in 6a segnala che la data limite non è rispettata; la domanda di chiarimento (3a); l'avviso di fuori ambito (3b); l'errore (4a).| 2-7, estensioni 3a, 3b, 4a, 5a–5c e 6a | Sì, avvia ciclo agentico |
 | `accettaProposta(proposta)` | `proposta`: l'identificativo della proposta in attesa. | Programma aggiornato; se l'applicazione non riesce (10a), il motivo, con programma e giacenza invariati e la proposta ancora in attesa | 9–10, 10a | No |
-| `rifiutaProposta(proposta)` | `proposta`: l'identificativo della proposta in attesa. | Rifiuto registrato, programma invariato; il sistema chiede cosa cambiare nella proposta | 9a | No |
-| `annullaSessione()` | nessuno | Sessione chiusa, programma e giacenza invariati | 9a2 | No |
+| `rifiutaProposta(proposta)` | `proposta`: l'identificativo della proposta in attesa. | Rifiuto registrato, programma invariato, sessione chiusa | 9a | No |
+| `annullaSessione()` | nessuno | Conversazione azzerata, programma e giacenza invariati | nessuno: il Supervisore la usa quando vuole ricominciare | No |
 | `visualizzaProposta(proposta)`| `proposta`: l'identificativo della proposta in attesa. | la proposta con la motivazione e le modifiche, con il valore vecchio e quello nuovo di ogni casella | 8 | No |
