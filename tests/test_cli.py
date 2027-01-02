@@ -188,3 +188,20 @@ def test_6_il_testo_arriva_come_e_scritto(tastiera):
     tastiera("Servono 1000 mq di ART-004", "ESCI")
     assert asyncio.run(cli.run_session(controller)) is False
     assert controller.received == ["Servono 1000 mq di ART-004"]
+
+
+# 7. La base dati non risponde
+
+@pytest.mark.parametrize("testi", [(), ("Quali ordini ci sono?",)])
+def test_7_base_dati_spenta(tastiera, capsys, testi):
+    """Spenta all'avvio o dopo una richiesta: il terminale mostra il motivo e si chiude in ordine."""
+    controller = FakeController()
+
+    def is_proposta_in_attesa():
+        if len(controller.received) == len(testi):
+            raise ValueError("La base dati non risponde")
+        return False
+    controller.is_proposta_in_attesa = is_proposta_in_attesa
+    tastiera(*testi)
+    assert asyncio.run(cli.run_session(controller)) is False
+    assert "La base dati non risponde" in capsys.readouterr().out

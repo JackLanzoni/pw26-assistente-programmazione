@@ -120,3 +120,11 @@ def test_9_get_ultimi_numeri():
     assert set(numeri) == {"ordine", "programma_produzione", "log_sistema", "log_modifica_database"}
     assert (numeri["ordine"], numeri["programma_produzione"]) == (10, 10)
     assert numeri["log_sistema"] >= 0 
+
+
+# 10. manager: la base dati non risponde
+
+def test_10_base_dati_spenta(monkeypatch):
+    monkeypatch.setenv("POSTGRES_PORT", "1")            # su questa porta non risponde nessuno
+    with pytest.raises(ValueError, match="La base dati non risponde"):
+        manager.get_scenario()

@@ -13,14 +13,17 @@ load_dotenv()
 
 
 def _connect():
-    return psycopg.connect(
-        host=os.getenv("POSTGRES_HOST", "localhost"),
-        port=os.getenv("POSTGRES_PORT", "5432"),
-        user=os.environ["POSTGRES_USER"],
-        password=os.environ["POSTGRES_PASSWORD"],
-        dbname=os.environ["POSTGRES_DB"],
-        row_factory=dict_row,
-    )
+    try:
+        return psycopg.connect(
+            host=os.getenv("POSTGRES_HOST", "localhost"),
+            port=os.getenv("POSTGRES_PORT", "5432"),
+            user=os.environ["POSTGRES_USER"],
+            password=os.environ["POSTGRES_PASSWORD"],
+            dbname=os.environ["POSTGRES_DB"],
+            row_factory=dict_row,
+        )
+    except psycopg.OperationalError:
+        raise ValueError("La base dati non risponde")
 
 
 def get_scenario() -> dict | None:

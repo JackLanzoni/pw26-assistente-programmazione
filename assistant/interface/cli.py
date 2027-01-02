@@ -62,22 +62,26 @@ async def run_session(controller) -> bool:
         except ConfigurationError as error:
             print(error)
             return False
-        if controller.is_proposta_in_attesa():
-            decidi_proposta(controller)
-            return True
-        print("Nuova sessione. Scrivi una richiesta, oppure: nuova, esci")
-        while not controller.is_session_closed():
-            text = input("> ").strip()
-            if text.lower() in ["esci", "exit", "termina"]:
-                return False
-            if text.lower() == "nuova":
-                return True
-            if text == "":
-                continue
-            print( await controller.handle_user_request(text))
+        try:
             if controller.is_proposta_in_attesa():
                 decidi_proposta(controller)
                 return True
+            print("Nuova sessione. Scrivi una richiesta, oppure: nuova, esci")
+            while not controller.is_session_closed():
+                text = input("> ").strip()
+                if text.lower() in ["esci", "exit", "termina"]:
+                    return False
+                if text.lower() == "nuova":
+                    return True
+                if text == "":
+                    continue
+                print( await controller.handle_user_request(text))
+                if controller.is_proposta_in_attesa():
+                    decidi_proposta(controller)
+                    return True
+        except ValueError as error:
+            print(error)
+            return False
     return True
 
 
