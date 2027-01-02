@@ -271,3 +271,80 @@ def test_12_insert_riga_programma(connessione):
         manager.insert_riga(connessione, tabella, record, gruppi[tabella, record])
     riga = manager.get_riga(connessione, "programma_produzione", "PRG-011")
     assert (riga["codice_ordine"], riga["posizione_programma"]) == ("ORD-011", 10)
+
+
+# 13. Applicare tutte le caselle di una proposta
+
+@pytest.mark.parametrize("codice, quantita", [("ART-002", 200), ("ART-002", 500), ("ART-004", 1000), ("ART-001", 1500)])
+def test_13_applica_caselle(connessione, codice, quantita):
+    """Dopo averle applicate, ogni casella ha nella base dati il suo valore nuovo."""
+    caselle = function.scrivi_proposta(codice, quantita, DOMANI)["modifica_database"]
+    manager.applica_caselle(connessione, caselle)
+    for casella in caselle:
+        riga = manager.get_riga(connessione, casella["tabella"], casella["record"])
+        attuale = riga[casella["colonna"]]
+        assert (None if attuale is None else str(attuale)) == casella["valore_nuovo"]
+
+
+def test_13_il_programma_slitta(connessione):
+    """Il LOTTO di ART-004 entra in posizione 10 e PRG-010 passa in 11."""
+    caselle = function.scrivi_proposta("ART-004", 1000, DOMANI)["modifica_database"]
+    manager.applica_caselle(connessione, caselle)
+    programma = manager.get_programma()
+    assert [ordine["posizione_programma"] for ordine in programma] == list(range(1, 12))
+    assert [ordine["codice_ordine"] for ordine in programma[-2:]] == ["ORD-011", "ORD-010"]
+
+
+def test_13_giacenza_cambiata_nel_frattempo(connessione):
+    """10a: se un valore vecchio non è più quello, la proposta non si applica."""
+    caselle = function.scrivi_proposta("ART-002", 200, DOMANI)["modifica_database"]
+    connessione.execute("UPDATE magazzino SET giacenza_mq = 900 WHERE codice_articolo = 'ART-002'")
+    with pytest.raises(ValueError, match="non si può più applicare"):
+        manager.applica_caselle(connessione, caselle)
+
+
+def test_13_i_vincoli_si_controllano_subito(connessione):
+    """Due ordini nella stessa posizione (O7): l'errore esce dalla funzione, non al COMMIT."""
+    doppia = POSIZIONE | {"valore_nuovo": "9"}
+    with pytest.raises(psycopg.errors.UniqueViolation):
+        manager.applica_caselle(connessione, [doppia])
+
+
+# 14. Accettare una proposta
+
+def test_14_accetta_proposta(connessione):
+    """Il programma cambia e la proposta non è più in attesa."""
+    codice = function.scrivi_proposta("ART-004", 1000, DOMANI)["codice_proposta"]
+    manager.update_proposta_vista(codice)
+    manager.accetta_proposta(codice)
+    assert [ordine["codice_ordine"] for ordine in manager.get_programma()[-2:]] == ["ORD-011", "ORD-010"]
+    assert manager.get_proposta_in_attesa() is None
+    riga = manager.get_riga(connessione, "log_sistema", codice)
+    assert riga["accettazione"] is True and riga["data_accettazione"] is not None
+
+
+def test_14_non_vista_non_cambia_niente(connessione):
+    """R-09: se la decisione viene respinta, anche le caselle si annullano."""
+    codice = function.scrivi_proposta("ART-002", 200, DOMANI)["codice_proposta"]
+    with pytest.raises(psycopg.errors.CheckViolation):
+        manager.accetta_proposta(codice)
+    assert manager.get_articolo("ART-002")["giacenza_mq"] == 1300
+    assert manager.get_proposta_in_attesa()["codice_proposta"] == codice
+
+
+def test_14_valore_cambiato_nel_frattempo(connessione):
+    """10a: la proposta non si applica e resta in attesa."""
+    codice = function.scrivi_proposta("ART-002", 200, DOMANI)["codice_proposta"]
+    manager.update_proposta_vista(codice)
+    connessione.execute("UPDATE magazzino SET giacenza_mq = 900 WHERE codice_articolo = 'ART-002'")
+    with pytest.raises(ValueError, match="non si può più applicare"):
+        manager.accetta_proposta(codice)
+    assert manager.get_proposta_in_attesa()["codice_proposta"] == codice
+
+
+def test_14_proposta_non_in_attesa(connessione):
+    with pytest.raises(ValueError, match="LOG-999"):
+        manager.accetta_proposta("LOG-999")
+    function.scrivi_proposta("ART-002", 200, DOMANI)
+    with pytest.raises(ValueError, match="LOG-999"):
+        manager.accetta_proposta("LOG-999")

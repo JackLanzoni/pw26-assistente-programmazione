@@ -351,7 +351,6 @@ def update_proposta_vista(codice_proposta: str) -> None:
             WHERE codice_identificativo = %s
             """,
             (codice_proposta,)
-            #     nella riga con quel codice_proposta
         )
 
 def raggruppa_caselle(caselle: list[dict]) -> dict:
@@ -427,3 +426,32 @@ def insert_riga(connection, tabella: str, record: str, gruppo: list[dict]) -> No
                                                               sql.SQL(', ').join(nomi),
                                                               sql.SQL(', ').join(segnaposto))
     connection.execute(query, valori)
+
+def applica_caselle(connection, caselle: list[dict]) -> None:
+    """
+    Applica le caselle di una proposta: per ogni riga controlla i valori vecchi, poi inserisce o aggiorna.
+
+    Lavora nella transazione della connessione ricevuta: non conferma le modifiche.
+    """
+    for (tabella, record), gruppo in raggruppa_caselle(caselle).items():
+        riga = get_riga(connection, tabella, record)
+        controlla_caselle(riga, gruppo)
+        if riga is None:
+            insert_riga(connection, tabella, record, gruppo)
+        else:
+            update_riga(connection, tabella, record, gruppo)
+    connection.execute("SET CONSTRAINTS ALL IMMEDIATE")
+def accetta_proposta(codice_proposta: str) -> None:
+    proposta = get_proposta_in_attesa()
+    if proposta is None or proposta['codice_proposta'] != codice_proposta:
+        raise ValueError(f"La proposta {codice_proposta} non è in attesa di una decisione")
+    with _connect() as connection:
+        applica_caselle(connection, proposta['modifica_database'])
+        connection.execute(
+            """
+            UPDATE log_sistema
+            SET accettazione = TRUE, data_accettazione = now()
+            WHERE codice_identificativo = %s
+            """,
+            ((codice_proposta,))
+        )
