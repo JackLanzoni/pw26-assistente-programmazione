@@ -225,8 +225,8 @@ Durante la programmazione, il supporto ha incluso spiegazioni, pseudocodice, sug
 | Casi d'uso, schema ER | Elaborazione dell'autore, con supporto alla revisione e alla verifica formale |
 | Diagrammi di stato, di sequenza e delle classi | Elaborazione dell'autore; allineamento finale al codice eseguito da Claude, con verifica dell'autore |
 | Schede dei tool | Prima stesura dell'autore; allineamento al codice ed esempi generati da Claude, con verifica dell'autore |
-| Specifica supplementare, glossario, business case | Elaborazione congiunta, con integrazione e revisione dell'autore |
-| Diagramma di deployment | Elaborato con Claude, con supervisione dell'autore |
+| Business case | Elaborazione congiunta, con integrazione e revisione dell'autore |
+| Specifica supplementare, glossario, dizionario dei dati, deployment | Elaborazione congiunta; allineamento finale al codice eseguito da Claude, con verifica dell'autore |
 | `database`: tabelle | Definizione dell'autore, con suggerimenti su alcuni vincoli |
 | `database`: trigger, indici, dati, verifica dei vincoli | Implementazione prevalentemente affidata a Claude, con verifica dell'autore |
 | `manager.py`, `function.py` | Sviluppo prevalentemente dell'autore, con supporto tramite pseudocodice, correzioni e generazione di alcune funzioni |
