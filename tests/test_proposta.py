@@ -8,6 +8,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from assistant.database import manager
 from datetime import date, datetime, timedelta
 from assistant.mcp_server import function, tool
+from assistant.application.controller import Controller
 
 @pytest.fixture
 def connessione(monkeypatch):
@@ -404,3 +405,53 @@ def test_16_resta_vista_e_in_attesa(connessione):
 def test_16_nessuna_proposta(connessione):
     with pytest.raises(ValueError, match="Nessuna proposta"):
         function.visualizza_proposta()
+
+
+# 17. Rifiutare una proposta
+
+def test_17_rifiuta_proposta(connessione):
+    """La proposta è decisa ma non accettata, e il programma non cambia."""
+    prima = manager.get_programma()
+    codice = function.scrivi_proposta("ART-004", 1000, DOMANI)["codice_proposta"]
+    function.visualizza_proposta()
+    manager.rifiuta_proposta(codice)
+    riga = manager.get_riga(connessione, "log_sistema", codice)
+    assert riga["accettazione"] is False and riga["data_accettazione"] is not None
+    assert manager.get_proposta_in_attesa() is None
+    assert manager.get_programma() == prima
+
+
+def test_17_dopo_un_rifiuto_si_puo_proporre_di_nuovo(connessione):
+    """9a1: rifiutata la prima, la base dati ne accetta un'altra."""
+    codice = function.scrivi_proposta("ART-004", 1000, DOMANI)["codice_proposta"]
+    function.visualizza_proposta()
+    manager.rifiuta_proposta(codice)
+    assert function.scrivi_proposta("ART-004", 800, DOMANI)["codice_proposta"] != codice
+
+
+def test_17_non_vista_non_si_rifiuta(connessione):
+    codice = function.scrivi_proposta("ART-002", 200, DOMANI)["codice_proposta"]
+    with pytest.raises(psycopg.errors.CheckViolation):
+        manager.rifiuta_proposta(codice)
+    assert manager.get_proposta_in_attesa()["codice_proposta"] == codice
+
+
+def test_17_proposta_non_in_attesa(connessione):
+    with pytest.raises(ValueError, match="LOG-999"):
+        manager.rifiuta_proposta("LOG-999")
+
+
+# 18. Il controller passa la chiamata a chi sa farla
+
+def test_18_controller(connessione):
+    controller = Controller.__new__(Controller)         # senza configurazione né modello
+    assert controller.is_proposta_in_attesa() is False
+    codice = function.scrivi_proposta("ART-004", 1000, DOMANI)["codice_proposta"]
+    assert controller.is_proposta_in_attesa() is True
+    assert controller.visualizza_proposta()["codice_proposta"] == codice
+    controller.rifiuta_proposta(codice)
+    assert controller.is_proposta_in_attesa() is False
+    codice = function.scrivi_proposta("ART-004", 1000, DOMANI)["codice_proposta"]
+    controller.visualizza_proposta()
+    controller.accetta_proposta(codice)
+    assert len(manager.get_programma()) == 11

@@ -9,6 +9,8 @@ from assistant.harness.client import McpClient
 from assistant.harness.configuration import ConfigurationError, load_configuration
 from assistant.harness.logger import Logger
 from assistant.harness.processor import Processor
+from assistant.database import manager
+from assistant.mcp_server import function
 
 class Controller:
     def __init__(self):
@@ -42,3 +44,21 @@ class Controller:
     def is_session_closed(self):
         """Restituisci closed del ciclo"""
         return self._processor.closed
+
+    def is_proposta_in_attesa(self) -> bool:
+        """True se manager.get_proposta_in_attesa() non è None"""
+        if manager.get_proposta_in_attesa() is not None:
+            return True
+        return False
+
+    def visualizza_proposta(self) -> None:	
+        """Restituisce function.visualizza_proposta()"""
+        return function.visualizza_proposta()
+
+    def accetta_proposta(self, codice_proposta) -> None:
+        """Chiama accetta_proposta di manager"""
+        manager.accetta_proposta(codice_proposta)
+
+    def rifiuta_proposta(self, codice_proposta)	-> None:
+        """Chiama accetta_proposta di manager"""
+        manager.rifiuta_proposta(codice_proposta)
