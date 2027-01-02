@@ -67,8 +67,8 @@ async def run_session(controller) -> bool:
             return True
         print("Nuova sessione. Scrivi una richiesta, oppure: nuova, esci")
         while not controller.is_session_closed():
-            text = input("> ").strip()
-            if text == "esci":
+            text = input("> ").strip().lower()
+            if text in ["esci", "exit", "termina"]:
                 return False
             if text == "nuova":
                 return True
