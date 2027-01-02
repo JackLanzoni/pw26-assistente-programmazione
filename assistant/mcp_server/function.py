@@ -145,11 +145,12 @@ def calcola_congelato(data_inizio, fine_orizzonte) -> bool:
         return True
     return False
 
-def completa_programma(partenza: date = None) -> list[dict]:
+def completa_programma(partenza: date = None, programma: list[dict] = None) -> list[dict]:
     """Restituisce il programma di get_programma con data_prevista, ritardo e congelato per ogni ordine."""
     if partenza is None:
         partenza = datetime.now(ZoneInfo("Europe/Rome"))
-    programma = manager.get_programma()
+    if programma is None:
+        programma = manager.get_programma()
     tempi = manager.get_tempi_standard()
     calendario = manager.get_calendario()
     scenario = manager.get_scenario()
@@ -593,4 +594,14 @@ def scrivi_proposta(codice_articolo: str, quantita_mq: int, data_limite: date):
                                        caselle)
     proposta['azione'] = calcolo['azione']
     proposta['modifica_database'] = caselle
+    return proposta
+
+def visualizza_proposta(partenza = None) -> dict:
+    proposta = manager.get_proposta_in_attesa()
+    if proposta is None:
+        raise ValueError("Nessuna proposta in attesa")
+    manager.set_proposta_visualizzata(proposta['codice_proposta'])
+    programma = manager.get_programma_proposto(proposta['modifica_database'])
+    proposta['visualizzazione'] = True
+    proposta['programma'] = completa_programma(partenza, programma)
     return proposta

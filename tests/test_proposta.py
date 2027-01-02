@@ -144,7 +144,7 @@ def test_6_una_proposta_decisa_non_e_in_attesa(connessione):
 
 def test_7_vista_ma_ancora_in_attesa(connessione):
     codice = function.scrivi_proposta("ART-002", 200, DOMANI)["codice_proposta"]
-    manager.update_proposta_vista(codice)
+    manager.set_proposta_visualizzata(codice)
     proposta = manager.get_proposta_in_attesa()
     assert (proposta["codice_proposta"], proposta["visualizzazione"]) == (codice, True)
 
@@ -152,7 +152,7 @@ def test_7_vista_ma_ancora_in_attesa(connessione):
 def test_7_cambia_solo_la_proposta_indicata(connessione):
     """Con un altro codice questa proposta non cambia: senza il WHERE cambierebbero tutte le righe."""
     function.scrivi_proposta("ART-002", 200, DOMANI)
-    manager.update_proposta_vista("LOG-999")
+    manager.set_proposta_visualizzata("LOG-999")
     assert manager.get_proposta_in_attesa()["visualizzazione"] is False
 
 
@@ -315,7 +315,7 @@ def test_13_i_vincoli_si_controllano_subito(connessione):
 def test_14_accetta_proposta(connessione):
     """Il programma cambia e la proposta non è più in attesa."""
     codice = function.scrivi_proposta("ART-004", 1000, DOMANI)["codice_proposta"]
-    manager.update_proposta_vista(codice)
+    manager.set_proposta_visualizzata(codice)
     manager.accetta_proposta(codice)
     assert [ordine["codice_ordine"] for ordine in manager.get_programma()[-2:]] == ["ORD-011", "ORD-010"]
     assert manager.get_proposta_in_attesa() is None
@@ -335,7 +335,7 @@ def test_14_non_vista_non_cambia_niente(connessione):
 def test_14_valore_cambiato_nel_frattempo(connessione):
     """10a: la proposta non si applica e resta in attesa."""
     codice = function.scrivi_proposta("ART-002", 200, DOMANI)["codice_proposta"]
-    manager.update_proposta_vista(codice)
+    manager.set_proposta_visualizzata(codice)
     connessione.execute("UPDATE magazzino SET giacenza_mq = 900 WHERE codice_articolo = 'ART-002'")
     with pytest.raises(ValueError, match="non si può più applicare"):
         manager.accetta_proposta(codice)
@@ -348,3 +348,59 @@ def test_14_proposta_non_in_attesa(connessione):
     function.scrivi_proposta("ART-002", 200, DOMANI)
     with pytest.raises(ValueError, match="LOG-999"):
         manager.accetta_proposta("LOG-999")
+
+
+# 15. Il programma come diventerebbe
+
+def test_15_programma_proposto(connessione):
+    """Il programma proposto ha il LOTTO in posizione 10; quello vero resta com'era."""
+    prima = manager.get_programma()
+    caselle = function.scrivi_proposta("ART-004", 1000, DOMANI)["modifica_database"]
+    proposto = manager.get_programma_proposto(caselle)
+    assert [ordine["codice_ordine"] for ordine in proposto[-2:]] == ["ORD-011", "ORD-010"]
+    assert (len(proposto), proposto[-1]["quantita_mq"]) == (11, 1400)
+    assert manager.get_programma() == prima
+
+
+def test_15_resta_in_attesa(connessione):
+    """Guardare l'anteprima non decide niente: la proposta resta in attesa."""
+    proposta = function.scrivi_proposta("ART-002", 200, DOMANI)
+    manager.get_programma_proposto(proposta["modifica_database"])
+    assert manager.get_articolo("ART-002")["giacenza_mq"] == 1300
+    assert manager.get_proposta_in_attesa()["codice_proposta"] == proposta["codice_proposta"]
+
+
+def test_15_su_connessioni_vere():
+    """Senza la fixture: la modifica si vede nell'anteprima e non resta nella base dati."""
+    prima = manager.get_programma()
+    quantita = {"record": "PRG-010", "tabella": "programma_produzione", "colonna": "mq_da_produrre",
+                "valore_vecchio": "2400", "valore_nuovo": "2500"}
+    assert manager.get_programma_proposto([quantita])[-1]["quantita_mq"] == 2500
+    assert manager.get_programma() == prima
+
+
+# 16. Il Supervisore guarda la proposta
+
+def test_16_visualizza_proposta(connessione):
+    """Il LOTTO ha la data prevista e il ritardo che dà calcola_data, ma è già al suo posto nel programma."""
+    partenza = datetime.now(function.ZoneInfo("Europe/Rome"))
+    attesa = function.calcola_data("ART-004", 1000, DOMANI, partenza)
+    registrata = function.scrivi_proposta("ART-004", 1000, DOMANI)
+    proposta = function.visualizza_proposta(partenza)
+    assert proposta["codice_proposta"] == registrata["codice_proposta"]
+    lotto = proposta["programma"][9]
+    assert (lotto["codice_ordine"], lotto["posizione_programma"]) == ("ORD-011", 10)
+    assert (lotto["data_prevista"], lotto["ritardo"]) == (attesa["data_prevista"], attesa["ritardo"])
+
+
+def test_16_resta_vista_e_in_attesa(connessione):
+    """Dopo averla guardata la proposta è vista, non decisa, e il programma vero non cambia."""
+    function.scrivi_proposta("ART-004", 1000, DOMANI)
+    assert function.visualizza_proposta()["visualizzazione"] is True
+    assert manager.get_proposta_in_attesa()["visualizzazione"] is True
+    assert len(manager.get_programma()) == 10
+
+
+def test_16_nessuna_proposta(connessione):
+    with pytest.raises(ValueError, match="Nessuna proposta"):
+        function.visualizza_proposta()

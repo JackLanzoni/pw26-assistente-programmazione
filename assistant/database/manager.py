@@ -36,6 +36,31 @@ def get_scenario() -> dict | None:
             "SELECT * FROM scenario_produttivo WHERE attivata"
         ).fetchone()
 
+def get_righe_programma(connection) -> list[dict]:
+    """restituisci il risultato della SELECT di adesso, eseguita su connection"""
+    return connection.execute(
+                """ 
+                SELECT  p.posizione_programma, p.mq_da_produrre AS quantita_mq, p.codice_identificativo AS codice_programma,
+                        p.codice_ordine, o.richiedente AS tipo_ordine, o.data_limite, o.mq_richiesti,
+                        a.codice_identificativo AS codice_articolo, a.nome_serie, a.nome_colore,
+                        f.larghezza_mm, f.lunghezza_mm, f.pezzi_min, f.codice_identificativo AS formato,
+                        ps.tampone, ps.terra,
+                        ss.tipo_engobbio, ss.tipo_smalto,
+                        ss.applicazione_engobbio, ss.applicazione_smalto,
+                        ss.scheda_digitale
+                FROM programma_produzione p
+                JOIN ordine o ON o.codice_identificativo = p.codice_ordine
+                JOIN articolo a ON a.codice_identificativo = o.codice_articolo
+                JOIN pressa_scheda ps ON ps.codice_identificativo = a.scheda_pressa
+                JOIN tampone t ON t.codice_identificativo = ps.tampone
+                JOIN formato f ON f.codice_identificativo = t.formato
+                JOIN smalteria_scheda ss ON ss.codice_identificativo = a.scheda_smalteria
+                JOIN applicazione a1 ON a1.codice_identificativo = ss.applicazione_engobbio
+                JOIN applicazione a2 ON a2.codice_identificativo = ss.applicazione_smalto
+                ORDER BY p.posizione_programma
+                """
+            ).fetchall()
+
 def get_programma() -> list[dict]:
     """
     Restituisce il programma di produzione.
@@ -46,28 +71,7 @@ def get_programma() -> list[dict]:
     Le voci data_limite e scheda_digitale possono essere None.
     """
     with _connect() as connection:
-        return connection.execute(
-            """ 
-            SELECT  p.posizione_programma, p.mq_da_produrre AS quantita_mq, p.codice_identificativo AS codice_programma,
-                    p.codice_ordine, o.richiedente AS tipo_ordine, o.data_limite, o.mq_richiesti,
-                    a.codice_identificativo AS codice_articolo, a.nome_serie, a.nome_colore,
-                    f.larghezza_mm, f.lunghezza_mm, f.pezzi_min, f.codice_identificativo AS formato,
-                    ps.tampone, ps.terra,
-                    ss.tipo_engobbio, ss.tipo_smalto,
-                    ss.applicazione_engobbio, ss.applicazione_smalto,
-                    ss.scheda_digitale
-            FROM programma_produzione p
-            JOIN ordine o ON o.codice_identificativo = p.codice_ordine
-            JOIN articolo a ON a.codice_identificativo = o.codice_articolo
-            JOIN pressa_scheda ps ON ps.codice_identificativo = a.scheda_pressa
-            JOIN tampone t ON t.codice_identificativo = ps.tampone
-            JOIN formato f ON f.codice_identificativo = t.formato
-            JOIN smalteria_scheda ss ON ss.codice_identificativo = a.scheda_smalteria
-            JOIN applicazione a1 ON a1.codice_identificativo = ss.applicazione_engobbio
-            JOIN applicazione a2 ON a2.codice_identificativo = ss.applicazione_smalto
-            ORDER BY p.posizione_programma
-            """
-        ).fetchall()
+        return get_righe_programma(connection)
 
 def get_tempi_standard() -> list[dict]:
     """
@@ -336,7 +340,7 @@ def get_proposta_in_attesa() -> dict | None:
         ).fetchall()
     return proposta
 
-def update_proposta_vista(codice_proposta: str) -> None:
+def set_proposta_visualizzata(codice_proposta: str) -> None:
     """
     Segna una proposta come vista dal Supervisore. La proposta resta in attesa della decisione.
 
@@ -441,6 +445,7 @@ def applica_caselle(connection, caselle: list[dict]) -> None:
         else:
             update_riga(connection, tabella, record, gruppo)
     connection.execute("SET CONSTRAINTS ALL IMMEDIATE")
+
 def accetta_proposta(codice_proposta: str) -> None:
     proposta = get_proposta_in_attesa()
     if proposta is None or proposta['codice_proposta'] != codice_proposta:
@@ -451,6 +456,32 @@ def accetta_proposta(codice_proposta: str) -> None:
             """
             UPDATE log_sistema
             SET accettazione = TRUE, data_accettazione = now()
+            WHERE codice_identificativo = %s
+            """,
+            ((codice_proposta,))
+        )
+
+def get_programma_proposto(caselle: list[dict]) -> list[dict]:
+    """
+    Restituisce il programma come diventerebbe applicando le caselle, con le stesse chiavi di get_programma.
+
+    Applica, legge e annulla: nella base dati non resta niente.
+    """
+    with _connect() as connection:
+        with connection.transaction(force_rollback=True):
+            applica_caselle(connection, caselle)
+            return get_righe_programma(connection)
+
+def rifiuta_proposta(codice_proposta):
+    proposta = get_proposta_in_attesa()
+    if proposta is None or proposta['codice_proposta'] != codice_proposta:
+        raise ValueError(f"La proposta {codice_proposta} non è in attesa di una decisione")
+    with _connect() as connection:
+        applica_caselle(connection, proposta['modifica_database'])
+        connection.execute(
+            """
+            UPDATE log_sistema
+            SET data_accettazione = now()
             WHERE codice_identificativo = %s
             """,
             ((codice_proposta,))
