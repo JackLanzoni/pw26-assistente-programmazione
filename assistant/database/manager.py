@@ -369,17 +369,19 @@ def raggruppa_caselle(caselle: list[dict]) -> dict:
         gruppi[chiave].append(casella)
     return gruppi
 
+def trova_chiave(tabella: str) -> str:
+    """Restituisce il nome della colonna che fa da chiave primaria nella tabella."""
+    if tabella == 'magazzino':
+        return 'codice_articolo'
+    return 'codice_identificativo'
+
 def get_riga(connection, tabella: str, record: str) -> dict | None:
     """
     Restituisce una riga di una tabella, com'è adesso nella transazione della connessione ricevuta.
 
     Ritorna un dizionario con tutte le colonne della tabella. None se la riga non esiste.
     """
-    chiave = 'codice_identificativo'
-    # se la tabella è 'magazzino':
-    if tabella == 'magazzino':
-        chiave = 'codice_articolo'
-    # prepara la query: tutte le colonne di <tabella> dove <chiave> è uguale al record
+    chiave = trova_chiave(tabella)
     query = sql.SQL("SELECT * FROM {} WHERE {} = %s").format(sql.Identifier(tabella), 
                                                               sql.Identifier(chiave))
     return connection.execute(query, (record,)).fetchone()
@@ -398,3 +400,30 @@ def controlla_caselle(riga: dict | None, gruppo: list[dict]) -> None:
         if attuale != casella['valore_vecchio']:
             raise ValueError(f"La proposta non si può più applicare: {casella['colonna']} di {casella['record']} "
                  f"era {casella['valore_vecchio']}, ora è {attuale}")
+
+def update_riga(connection, tabella: str, record: str, gruppo: list[dict]) -> None:
+    """
+    Scrive i valori nuovi delle caselle in una riga che esiste già.
+
+    Lavora nella transazione della connessione ricevuta: non conferma le modifiche.
+    """
+    chiave = trova_chiave(tabella)
+    for casella in gruppo:
+        query = sql.SQL("UPDATE {} SET {} = %s WHERE {} = %s").format(sql.Identifier(tabella),
+                                                                sql.Identifier(casella['colonna']),
+                                                                sql.Identifier(chiave)
+                                                                )
+        connection.execute(query, (casella['valore_nuovo'], record))
+
+def insert_riga(connection, tabella: str, record: str, gruppo: list[dict]) -> None:
+    """Inserisce una riga nuova con tutte le sue colonne in una sola istruzione. Non conferma le modifiche."""
+    nomi = [sql.Identifier(trova_chiave(tabella))]
+    valori = [record]
+    for casella in gruppo:
+        nomi.append(sql.Identifier(casella['colonna']))
+        valori.append(casella['valore_nuovo'])
+    segnaposto = [sql.Placeholder()] * len(nomi) 
+    query = sql.SQL("INSERT INTO {} ({}) VALUES ({})").format(sql.Identifier(tabella),
+                                                              sql.SQL(', ').join(nomi),
+                                                              sql.SQL(', ').join(segnaposto))
+    connection.execute(query, valori)

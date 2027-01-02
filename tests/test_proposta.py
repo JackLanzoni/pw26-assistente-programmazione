@@ -229,3 +229,45 @@ def test_10_le_caselle_di_una_proposta_appena_fatta(connessione):
     caselle = function.scrivi_proposta("ART-004", 1000, DOMANI)["modifica_database"]
     for (tabella, record), gruppo in manager.raggruppa_caselle(caselle).items():
         manager.controlla_caselle(manager.get_riga(connessione, tabella, record), gruppo)
+        
+
+# 11. Scrivere una riga che esiste già
+
+def test_11_update_riga(connessione):
+    """PRG-010 cambia posizione e quantità; le altre colonne e le altre righe restano come prima."""
+    quantita = POSIZIONE | {"colonna": "mq_da_produrre", "valore_vecchio": "2400", "valore_nuovo": "2500"}
+    prima = manager.get_riga(connessione, "programma_produzione", "PRG-010")
+    altra = manager.get_riga(connessione, "programma_produzione", "PRG-009")
+    manager.update_riga(connessione, "programma_produzione", "PRG-010", [POSIZIONE, quantita])
+    assert manager.get_riga(connessione, "programma_produzione", "PRG-010") == prima | {
+        "posizione_programma": 11, "mq_da_produrre": 2500}
+    assert manager.get_riga(connessione, "programma_produzione", "PRG-009") == altra
+
+
+def test_11_update_riga_in_magazzino(connessione):
+    """In magazzino la chiave è codice_articolo."""
+    manager.update_riga(connessione, "magazzino", "ART-002", [GIACENZA])
+    assert manager.get_articolo("ART-002")["giacenza_mq"] == 800
+
+
+# 12. Inserire una riga nuova
+
+def test_12_insert_riga_ordine(connessione):
+    """Una ROTAZIONE nuova: tutte le colonne insieme, con data_limite vuota."""
+    rotazione = {"codice_articolo": "ART-002", "tipo_ordine": "ROTAZIONE", "data_limite": None, "quantita_mq": 1500,
+                 "posizione_programma": 11}
+    gruppi = manager.raggruppa_caselle(function.caselle_ordine_nuovo(rotazione, "ORD-011", "PRG-011"))
+    manager.insert_riga(connessione, "ordine", "ORD-011", gruppi["ordine", "ORD-011"])
+    assert manager.get_riga(connessione, "ordine", "ORD-011") == {
+        "codice_identificativo": "ORD-011", "codice_articolo": "ART-002", "richiedente": "ROTAZIONE",
+        "data_limite": None, "non_prima_di": None, "mq_richiesti": 1500}
+
+
+def test_12_insert_riga_programma(connessione):
+    """Il LOTTO entra con le sue due righe: prima l'ordine, poi il programma che lo richiama."""
+    caselle = function.scrivi_proposta("ART-004", 1000, DOMANI)["modifica_database"]
+    gruppi = manager.raggruppa_caselle(caselle)
+    for tabella, record in [("ordine", "ORD-011"), ("programma_produzione", "PRG-011")]:
+        manager.insert_riga(connessione, tabella, record, gruppi[tabella, record])
+    riga = manager.get_riga(connessione, "programma_produzione", "PRG-011")
+    assert (riga["codice_ordine"], riga["posizione_programma"]) == ("ORD-011", 10)
