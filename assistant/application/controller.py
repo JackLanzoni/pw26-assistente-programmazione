@@ -47,18 +47,28 @@ class Controller:
 
     def is_proposta_in_attesa(self) -> bool:
         """True se manager.get_proposta_in_attesa() non è None"""
-        if manager.get_proposta_in_attesa() is not None:
+        proposta = manager.get_proposta_in_attesa()
+        if proposta is not None:
             return True
         return False
 
     def visualizza_proposta(self) -> None:	
         """Restituisce function.visualizza_proposta()"""
+        proposta = manager.get_proposta_in_attesa()
+        self._logger.write_waiting_proposal(proposta['codice_proposta'])
         return function.visualizza_proposta()
 
     def accetta_proposta(self, codice_proposta) -> None:
         """Chiama accetta_proposta di manager"""
-        manager.accetta_proposta(codice_proposta)
+        self._logger.write_decision_accepted(codice_proposta)
+        try:
+            manager.accetta_proposta(codice_proposta)
+            self._logger.write_database_adjustment(codice_proposta)
+        except ValueError as error:
+            self._logger.write_database_error(str(error), codice_proposta)
+            raise ValueError(str(error)) from error
 
     def rifiuta_proposta(self, codice_proposta)	-> None:
         """Chiama accetta_proposta di manager"""
+        self._logger.write_decision_rejected(codice_proposta)
         manager.rifiuta_proposta(codice_proposta)

@@ -4,11 +4,13 @@ from contextlib import contextmanager
 import psycopg
 import pytest
 import json
+import csv
 from mcp.server.mcpserver.exceptions import ToolError
 from assistant.database import manager
 from datetime import date, datetime, timedelta
 from assistant.mcp_server import function, tool
 from assistant.application.controller import Controller
+from assistant.harness.logger import Logger
 
 @pytest.fixture
 def connessione(monkeypatch):
@@ -441,17 +443,49 @@ def test_17_proposta_non_in_attesa(connessione):
         manager.rifiuta_proposta("LOG-999")
 
 
-# 18. Il controller passa la chiamata a chi sa farla
+# 18. Il controller passa la chiamata a chi sa farla e traccia la decisione
 
-def test_18_controller(connessione):
-    controller = Controller.__new__(Controller)         # senza configurazione né modello
+@pytest.fixture
+def controller(connessione, tmp_path):
+    """Un controller senza configurazione né modello, con il log in una cartella temporanea."""
+    controller = Controller.__new__(Controller)
+    controller._logger = Logger("finto", "finto", tmp_path)
+    return controller
+
+
+def eventi(controller):
+    """Le righe del log dopo session_start: evento e contenuto."""
+    with controller._logger.path.open(newline="", encoding="utf-8-sig") as file:
+        righe = list(csv.DictReader(file, delimiter=";"))
+    return [(riga["event"], json.loads(riga["content"])) for riga in righe[1:]]
+
+
+def test_18_rifiuto(controller):
     assert controller.is_proposta_in_attesa() is False
     codice = function.scrivi_proposta("ART-004", 1000, DOMANI)["codice_proposta"]
     assert controller.is_proposta_in_attesa() is True
     assert controller.visualizza_proposta()["codice_proposta"] == codice
     controller.rifiuta_proposta(codice)
     assert controller.is_proposta_in_attesa() is False
+    assert len(manager.get_programma()) == 10
+    assert eventi(controller) == [("waiting_proposal", {"proposal": codice}), ("proposal_rejected", {"proposal": codice})]
+
+
+def test_18_accettazione(controller):
     codice = function.scrivi_proposta("ART-004", 1000, DOMANI)["codice_proposta"]
     controller.visualizza_proposta()
     controller.accetta_proposta(codice)
     assert len(manager.get_programma()) == 11
+    assert [evento for evento, _ in eventi(controller)] == ["waiting_proposal", "proposal_accepted", "database_adjusted"]
+
+
+def test_18_accettazione_non_riuscita(controller, connessione):
+    """10a: il log dice che il Supervisore ha detto sì e perché non è riuscito; l'errore arriva al terminale."""
+    codice = function.scrivi_proposta("ART-002", 200, DOMANI)["codice_proposta"]
+    controller.visualizza_proposta()
+    connessione.execute("UPDATE magazzino SET giacenza_mq = 900 WHERE codice_articolo = 'ART-002'")
+    with pytest.raises(ValueError, match="non si può più applicare"):
+        controller.accetta_proposta(codice)
+    nomi, contenuti = zip(*eventi(controller))
+    assert nomi == ("waiting_proposal", "proposal_accepted", "database_adjusted_error")
+    assert contenuti[-1]["proposal"] == codice and "giacenza_mq" in contenuti[-1]["motivation"]

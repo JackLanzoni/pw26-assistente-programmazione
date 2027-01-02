@@ -68,6 +68,26 @@ class Logger:
         self._write("request_end", {"reason": reason, "iterations": self._iteration},
                     input_tokens=self._input_tokens, output_tokens=self._output_tokens)
 
+    def write_waiting_proposal(self, proposal: str) -> None:
+        """Scrive che una proposta è in attesa del giudizio del Supervisore"""
+        self._write("waiting_proposal", {'proposal': proposal})
+
+    def write_decision_accepted(self, proposal: str) -> None:
+        """Scrive che una proposta in attesa è stata accettata"""
+        self._write("proposal_accepted", {'proposal': proposal})
+
+    def write_decision_rejected(self, proposal: str) -> None:
+        """Scrive che una proposta in attesa è stata respinta"""
+        self._write("proposal_rejected", {'proposal': proposal})
+
+    def write_database_adjustment(self, proposal: str) -> None:
+        """Scrive la modifica del database di una proposta accettata"""
+        self._write("database_adjusted", {'proposal': proposal})
+
+    def write_database_error(self, motivation: str, proposal: str) -> None:
+        """Scrive l'errore nella modifica del database di una proposta accettata"""
+        self._write("database_adjusted_error", {'motivation': motivation, 'proposal': proposal})
+
     def _write(self, event: str, content, tool: str = "", input_tokens="", output_tokens="") -> None:
         if not isinstance(content, str):
             content = json.dumps(content, ensure_ascii=False, default=_to_dict)
