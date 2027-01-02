@@ -8,7 +8,58 @@ Un agente AI che affianca il Supervisore della programmazione in un'azienda cera
 L'azienda è inventata, come tutti i dati.
 
 ## Come è fatto
-
+```text
+pw26-assistente-programmazione/
+├── assistant/                     # l'applicazione
+│   ├── interface/
+│   │   └── cli.py                 # interfaccia da terminale
+│   ├── application/
+│   │   └── controller.py          # collega interfaccia, harness e base dati
+│   ├── harness/
+│   │   ├── processor.py           # ciclo agentico
+│   │   ├── client.py              # client MCP
+│   │   ├── adapter.py             # interfaccia comune per i modelli
+│   │   ├── adapter_ollama.py      # adattatore per Ollama
+│   │   ├── configuration.py       # impostazioni
+│   │   └── logger.py              # log delle esecuzioni
+│   ├── mcp_server/
+│   │   ├── tool.py                # tool esposti al modello
+│   │   └── function.py            # letture e calcoli sul programma
+│   └── database/
+│       └── manager.py             # accesso a PostgreSQL
+├── data/
+│   └── config.json                # configurazione
+├── database/
+│   ├── 01_schema.sql              # tabelle e vincoli
+│   ├── 02_dati_base.sql           # dati necessari all'avvio
+│   ├── 03_dati_dimostrativi.sql   # articoli, magazzino e ordini inventati
+│   └── prove_vincoli.sql          # verifica dei vincoli
+├── requisiti/
+│   ├── business_case.md
+│   ├── specifica_supplementare.md
+│   ├── glossario.md
+│   └── deployment.md
+├── docs/
+│   ├── progettazione/
+│   │   ├── casi_uso/              # diagramma e schede dei casi d'uso
+│   │   ├── er/                    # schema ER e dizionario dei dati
+│   │   ├── sequenza/              # diagrammi di sequenza e delle classi
+│   │   ├── stati/                 # ciclo agentico e stati
+│   │   └── tool/                  # catalogo, schede e tracciabilità dei tool
+│   └── prove/
+│       ├── prova_modello.py       # scenari automatici con il modello vero
+│       ├── modello_<data>/        # log ed esito di ogni batteria
+│       └── terminale_2027-01-02/  # scenari provati a mano
+├── tests/                         # test automatici (pytest)
+├── .env.example                   # modello per il file .env
+├── docker-compose.yml             # PostgreSQL
+├── Modelfile                      # configurazione del modello Ollama
+├── avvia.sh                       # prepara l'ambiente di sviluppo
+├── pytest.ini
+├── requirements.txt
+├── LICENSE
+└── README.md
+```
 ```
 terminale ─ controller ─ harness ─ server MCP ─ funzioni di calcolo ─ gestione dei dati ─ PostgreSQL
                             │
