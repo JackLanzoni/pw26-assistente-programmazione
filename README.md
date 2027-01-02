@@ -171,7 +171,9 @@ Durante la programmazione, il supporto ha incluso spiegazioni, pseudocodice, sug
 
 | Componente | Modalità di sviluppo e contributo AI |
 | --- | --- |
-| Casi d'uso, schema ER, diagrammi di stato e degli strati, schede dei tool | Elaborazione dell'autore, con supporto alla revisione e alla verifica formale |
+| Casi d'uso, schema ER | Elaborazione dell'autore, con supporto alla revisione e alla verifica formale |
+| Diagrammi di stato, di sequenza e delle classi | Elaborazione dell'autore; allineamento finale al codice eseguito da Claude, con verifica dell'autore |
+| Schede dei tool | Prima stesura dell'autore; allineamento al codice ed esempi generati da Claude, con verifica dell'autore |
 | Specifica supplementare, glossario, business case | Elaborazione congiunta, con integrazione e revisione dell'autore |
 | Diagramma di deployment | Elaborato con Claude, con supervisione dell'autore |
 | `database`: tabelle | Definizione dell'autore, con suggerimenti su alcuni vincoli |

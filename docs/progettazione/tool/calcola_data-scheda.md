@@ -6,6 +6,10 @@
 ### Descrizione
 Calcola quando finirebbe la produzione di un LOTTO nuovo e con quanti giorni di ritardo sulla data limite: 0 vuol dire in orario. Va chiamato dopo `calcola_produzione_articolo` quando tra gli ordini c'è un LOTTO, con la quantità di quel LOTTO e la stessa data limite. Non va chiamato se la giacenza copre la richiesta, né per una ROTAZIONE.
 
+Testo che legge il modello:
+
+> Calcola quando finirebbe la produzione di un LOTTO nuovo e con quanti giorni di ritardo sulla data limite: 0 vuol dire in orario. Chiamalo sempre dopo calcola_produzione_articolo quando tra gli ordini c'è un LOTTO, con la quantità di quel LOTTO e la stessa data limite, prima di rispondere. Non chiamarlo se la giacenza copre la richiesta, né per una ROTAZIONE. Nella risposta riporta sempre la data prevista e l'eventuale ritardo. Non modifica i dati: il LOTTO non è ancora a programma.
+
 ### Parametri in ingresso
 | Nome | Tipo | Obbligatorio | Significato |
 | --- | --- | --- | --- |

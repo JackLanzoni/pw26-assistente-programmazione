@@ -1,73 +1,79 @@
 **Scheda di lettura**: leggi_programma
 **Tipo**: Lettura
 **readOnlyHint**: true
-**Passi**: UC2 5; UC3 2; UC4 2; UC6 3
+**Passi**: UC4 2
 
 ### Descrizione
-Legge la situazione del programma.
+Legge il programma in vigore e calcola per ogni ordine la fine prevista, il ritardo e se è nell'orizzonte congelato. Una proposta in attesa non compare: il programma cambia solo con l'accettazione.
+
+Testo che legge il modello:
+
+> Elenca gli ordini in programma, in sequenza, esponendo i dettagli di produzione come dizionario. Non calcola il riempimento e non basta per dire se il programma è pieno.
 
 ### Parametri in ingresso
-| Nome | Tipo | Obbligatorio | Significato |
-| --- | --- | --- | --- |
+Nessuno.
 
 ### Parametri in uscita
 | Nome | Tipo | Significato |
 | --- | --- | --- |
 | programma | array di oggetti | Gli ordini a programma, nell'ordine della sequenza |
 
-#### Campi di ciascun ordine:
+#### Campi di ciascun ordine
 | Nome | Tipo | Significato |
 | --- | --- | --- |
-| codice_identificativo | string oppure null | Codice identificativo dell'articolo trovato |
-| nome_serie | string oppure null | Nome della serie dell'articolo trovato |
-| nome_colore | string oppure null | Nome del colore dell'articolo trovato |
-| formato | string oppure null | Stringa contenente le informazioni sul formato |
+| posizione_programma | integer | Posizione nel programma |
 | codice_ordine | string | Codice dell'ordine |
-| tipo_ordine | string | Tipo dell'ordine |
-| data_limite | string oppure null | Data limite dell'ordine |
-| posizione_programma | integer | Posizione dell'ordine nel programma |
-| quantita | number oppure null | Quantità dell'ordine |
-| congelato | boolean | Indica se l'ordine è nell'orrizonte congelato |
-| inizio_fermo | string (data e ora) oppure null | Data di inizio fermo |
-| fine_fermo | string (data e ora) oppure null | Fine del fermo; null se l'ordine non è un FERMO |
+| tipo_ordine | string | LOTTO, ROTAZIONE o FERMO |
+| quantita_mq | integer | Quantità da produrre, in mq |
+| data_limite | string (data) oppure null | Data limite; null per una ROTAZIONE o un FERMO |
+| codice_articolo | string | Codice dell'articolo |
+| nome_serie | string | Nome della serie |
+| nome_colore | string | Nome del colore |
+| larghezza_mm | integer | Larghezza della piastrella, in millimetri |
+| lunghezza_mm | integer | Lunghezza della piastrella, in millimetri |
+| data_prevista | string (data e ora) | Fine prevista della produzione |
+| ritardo | integer oppure null | Giorni di ritardo sulla data limite; 0 in orario, null senza data limite |
+| congelato | boolean | true se l'ordine comincia prima della fine dell'orizzonte congelato |
+
+### Regole di calcolo
+- La fine prevista parte dal momento della chiamata e somma, lungo la sequenza, produzione e cambi sul calendario dello scenario in vigore.
+- Il primo ordine si conta per intero, perché la base dati non dice quanto ne è già stato prodotto.
 
 ### Effetti sui dati
-- Legge: Articolo; Programma_Produzione; Magazzino
+- Legge: Programma_Produzione; Ordine; Articolo; Pressa_Scheda; Tampone; Formato; Smalteria_Scheda; Applicazione; Tempi_Standard; Scenario_produttivo; Giorno_lavorativo; Giorno_festivo
 - Scrive: niente
 
 ### Errori
-- Base dati non raggiungibile: il ciclo si ferma (F-09).
-- Parametri non previsti: il tool non ne ha, e con `additionalProperties: false`
-  nello schema d'ingresso una chiamata con parametri è un parametro errato (F-10).
+Ogni errore ferma il ciclo agentico e il messaggio arriva al Supervisore. Il server mette davanti `Error executing tool` e il nome del tool.
 
-Un programma vuoto non è un errore: il tool restituisce un elenco vuoto.
+| Situazione | Requisito | Messaggio |
+| --- | --- | --- |
+| Base dati non raggiungibile | F-09 | `La base dati non risponde` |
+| Nessuno scenario produttivo in vigore | F-09 | `Nessuno scenario produttivo in vigore` |
+
+Un parametro non previsto non è un errore: il server lo ignora.
+
+Non è un errore un programma vuoto: il tool restituisce un elenco vuoto.
 
 ### Esempi
+Gli esempi sono risposte vere del server, sulla base dati dimostrativa creata il 2/1/2027.
+
+**Tre dei dieci ordini del programma**
+
 Richiesta:
 ```json
-{ "name": "leggi_programma", "arguments": {} }
-````
-
+{}
+```
 Risultato:
 ```json
 {
   "programma": [
-    { "posizione_programma": 1, "codice_ordine": "ORD-0451", "tipo_ordine": "LOTTO",
-      "codice_identificativo": "ART-0047", "nome_serie": "Travertino", "nome_colore": "Giallo", "formato": "30x60",
-      "quantita": 1800.0, "data_limite": "2027-01-08", "congelato": true,
-      "inizio_fermo": null, "fine_fermo": null },
-    { "posizione_programma": 2, "codice_ordine": "ORD-0453", "tipo_ordine": "ROTAZIONE",
-      "codice_identificativo": "ART-0105", "nome_serie": "Ardesia", "nome_colore": "Grafite", "formato": "60x120",
-      "quantita": 2400.0, "data_limite": null, "congelato": true,
-      "inizio_fermo": null, "fine_fermo": null },
-    { "posizione_programma": 3, "codice_ordine": "ORD-0460", "tipo_ordine": "FERMO",
-      "codice_identificativo": null, "nome_serie": null, "nome_colore": null, "formato": null,
-      "quantita": null, "data_limite": null, "congelato": false,
-      "inizio_fermo": "2027-01-10T06:00", "fine_fermo": "2027-01-10T14:00" },
-    { "posizione_programma": 4, "codice_ordine": "ORD-0458", "tipo_ordine": "LOTTO",
-      "codice_identificativo": "ART-0012", "nome_serie": "Travertino", "nome_colore": "Giallo", "formato": "60x60",
-      "quantita": 950.5, "data_limite": "2027-01-15", "congelato": false,
-      "inizio_fermo": null, "fine_fermo": null }
+    {"posizione_programma": 1, "codice_ordine": "ORD-001", "tipo_ordine": "LOTTO", "quantita_mq": 1440, "data_limite": "2027-01-11", "codice_articolo": "ART-002", "nome_serie": "Travertino", "nome_colore": "Rosso", "larghezza_mm": 200, "lunghezza_mm": 500, "data_prevista": "2027-01-04T14:21:00+01:00", "ritardo": 0, "congelato": true},
+    {"posizione_programma": 9, "codice_ordine": "ORD-009", "tipo_ordine": "LOTTO", "quantita_mq": 2000, "data_limite": "2027-01-21", "codice_articolo": "ART-005", "nome_serie": "Ardesia", "nome_colore": "Nera", "larghezza_mm": 500, "lunghezza_mm": 500, "data_prevista": "2027-01-09T14:11:00+01:00", "ritardo": 0, "congelato": false},
+    {"posizione_programma": 10, "codice_ordine": "ORD-010", "tipo_ordine": "ROTAZIONE", "quantita_mq": 2400, "data_limite": null, "codice_articolo": "ART-004", "nome_serie": "Marmo", "nome_colore": "Blu", "larghezza_mm": 200, "lunghezza_mm": 500, "data_prevista": "2027-01-11T23:26:00+01:00", "ritardo": null, "congelato": false}
   ]
 }
 ```
+
+### Sviluppi futuri
+Serve anche a UC2 (5), UC3 (2) e UC6 (3).
