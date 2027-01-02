@@ -180,3 +180,11 @@ def test_6_proposta_rimasta_dal_riavvio(tastiera):
     tastiera("no")
     assert asyncio.run(cli.run_session(controller)) is True
     assert (controller.decisioni, controller.received) == ([("rifiutata", "LOG-001")], [])
+
+
+def test_6_il_testo_arriva_come_e_scritto(tastiera):
+    """I comandi valgono anche in maiuscolo, ma la richiesta non si tocca: ART-004 non è art-004."""
+    controller = FakeController()
+    tastiera("Servono 1000 mq di ART-004", "ESCI")
+    assert asyncio.run(cli.run_session(controller)) is False
+    assert controller.received == ["Servono 1000 mq di ART-004"]

@@ -11,8 +11,6 @@
     "leggi_articolo": true,
     "calcola_produzione_articolo": true,
     "calcola_data": true,
-    "calcola_data": true,
-    "scrivi_proposta": false,
     "scrivi_proposta": true
   }
 }
