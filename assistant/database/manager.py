@@ -472,12 +472,12 @@ def get_programma_proposto(caselle: list[dict]) -> list[dict]:
             applica_caselle(connection, caselle)
             return get_righe_programma(connection)
 
-def rifiuta_proposta(codice_proposta):
+def rifiuta_proposta(codice_proposta: str) -> None:
+    """Segna la proposta come rifiutata. Il programma non cambia."""
     proposta = get_proposta_in_attesa()
     if proposta is None or proposta['codice_proposta'] != codice_proposta:
         raise ValueError(f"La proposta {codice_proposta} non è in attesa di una decisione")
     with _connect() as connection:
-        applica_caselle(connection, proposta['modifica_database'])
         connection.execute(
             """
             UPDATE log_sistema
